@@ -3972,7 +3972,7 @@ fn run_rexx(t: &mut Tally) {
         let Some(command) = poll_for(20_000, || host.next()) else { break };
         let bytes = command.bytes().to_vec();
         seen.push((bytes.clone(), command.wants_result(), command.is_command()));
-        say!("info: rexx: {:?} (text {:?})", bytes.escape_ascii(), command.text_lossy());
+        say!("info: rexx: {} (text {:?})", bytes.escape_ascii(), command.text_lossy());
         match bytes.split(|b| *b == b' ').next().unwrap_or(&[]) {
             b"ECHO" => command.reply(rexx::RC_OK, Some(&bytes[5..])),
             b"FAIL" => command.fail(rexx::RC_ERROR, 0),
@@ -3988,13 +3988,13 @@ fn run_rexx(t: &mut Tally) {
     t.check(done && seen.len() == 9 && seen.iter().all(|s| s.2), format_args!("rexx: the script's 9 commands arrived, each an RXCOMM ({} came)", seen.len()));
     t.check(
         line(0) == b"ECHO caf\xe9" && seen.first().is_some_and(|s| s.1) && line(1) == b"SAW 0 caf\xe9",
-        format_args!("rexx: a command's bytes as sent; reply(0, result) is the script's RC 0 and RESULT ({:?})", line(1).escape_ascii()),
+        format_args!("rexx: a command's bytes as sent; reply(0, result) is the script's RC 0 and RESULT ({})", line(1).escape_ascii()),
     );
-    t.check(line(2) == b"FAIL" && line(3) == b"SAW 10", format_args!("rexx: fail(10) is the script's RC 10 ({:?})", line(3).escape_ascii()));
-    t.check(line(4) == b"DROP" && line(5) == b"SAW 20", format_args!("rexx: a command dropped unanswered is the script's RC 20 ({:?})", line(5).escape_ascii()));
+    t.check(line(2) == b"FAIL" && line(3) == b"SAW 10", format_args!("rexx: fail(10) is the script's RC 10 ({})", line(3).escape_ascii()));
+    t.check(line(4) == b"DROP" && line(5) == b"SAW 20", format_args!("rexx: a command dropped unanswered is the script's RC 20 ({})", line(5).escape_ascii()));
     t.check(
         line(6) == b"ECHO plain" && seen.get(6).is_some_and(|s| !s.1) && line(7) == b"SAW 0",
-        format_args!("rexx: without OPTIONS RESULTS no result is wanted, and one given is not made ({:?})", line(7).escape_ascii()),
+        format_args!("rexx: without OPTIONS RESULTS no result is wanted, and one given is not made ({})", line(7).escape_ascii()),
     );
     t.check(rexx::latin1_to_string(b"caf\xe9") == "caf\u{e9}" && rexx::string_to_latin1("caf\u{e9}\u{2014}") == b"caf\xe9?", format_args!("rexx: ISO 8859-1 to and from a String"));
 
