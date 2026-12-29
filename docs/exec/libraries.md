@@ -161,8 +161,11 @@ them:
 - Mind the globals: a `sys` wrapper for a non-exec library needs **its**
   global set. The crate's weak definitions are NULL, so calling, say,
   `sys::utility_...` with `IUtility` never set dereferences NULL. Either
-  set the global yourself (in a no-C-runtime build, in your glue), or call
-  through an `Interface` from `library` (`((*i).Method)(i, ...)`).
+  set the global yourself (in a no-C-runtime build, in your glue; in a
+  program by assigning it, `unsafe { sys::ITextClip = interface }`: the
+  globals are `static mut`), or call through an `Interface` from `library`
+  (`((*i).Method)(i, ...)`). A safe module uses a global the program has
+  set.
 - clib4's start-up code defines `IExec`, `IDOS`, `IUtility`, `IElf` and
   `IClib4` in a std program; others are yours to set if you use their
   `sys` wrappers.

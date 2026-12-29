@@ -348,6 +348,8 @@ pub use wrappers::pci::*;
 pub use wrappers::prefs_objects::*;
 #[cfg(feature = "rexxsys")]
 pub use wrappers::rexxsys::*;
+#[cfg(feature = "textclip")]
+pub use wrappers::textclip::*;
 #[cfg(feature = "amigainput")]
 pub use wrappers::amigainput::*;
 #[cfg(feature = "console")]

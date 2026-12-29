@@ -1,7 +1,7 @@
 //! libtest: the crate's safe layers over utility.library, expansion/PCI,
 //! dos.library and the other libraries, on a real AmigaOS.
 //!
-//!   libtest [utility|pci|dos|process|args|dos3|dos4|timer|net|locale|app|gfx|win|layers|wb|dt|con|elf|ain|all] (gui, wbgui, congui, aingui: need input)
+//!   libtest [utility|pci|dos|process|args|dos3|dos4|timer|net|locale|app|rexx|cx|clip|cancel|gfx|win|layers|wb|dt|con|elf|ain|all] (gui, wbgui, congui, aingui, cxgui: need input)
 //!
 //! Prints one line per check and "libtest: N/M passed"; returns 0 when
 //! every check passed, 20 otherwise. Lines starting "info:" record what
@@ -2302,6 +2302,15 @@ fn run_app(t: &mut Tally) {
     t.check(u1.is_ok() && u2.is_err() && matches!(got, Some((_, Event::Unique))), format_args!("application: a unique application refuses a second instance and tells the first ({:?})", got));
     drop((u1, u2));
 
+    let shown = app.notify(&ap::Notification { title: Some("libtest"), text: Some("A notification from the amigaos4 crate's test"), ..Default::default() });
+    let logged = app.notify(&ap::Notification { title: Some("libtest"), text: Some("log only"), log_only: true, ..Default::default() });
+    let nul = app.notify(&ap::Notification { text: Some("a\0b"), ..Default::default() });
+    say!("info: application: notify: {:?}, log only: {:?}", shown, logged);
+    t.check(
+        matches!(shown, Ok(()) | Err(AmigaError::Unsupported(_))) && shown == logged && matches!(nul, Err(AmigaError::InvalidArgument(_))),
+        format_args!("application: a notification is queued (or no server runs: {:?}); a text with a NUL refused", shown),
+    );
+
     drop(app);
     let gone = ap::find("libtest");
     t.check(gone == Ok(None), format_args!("application: unregistered on drop ({:?})", gone));
@@ -3919,6 +3928,216 @@ fn run_aingui(t: &mut Tally) {
     t.check(pressed, format_args!("aingui: a held button reads non-zero"));
 }
 
+/// Poll `f` every 5 ms until it gives something or `ms` have passed.
+fn poll_for<T>(ms: u64, mut f: impl FnMut() -> Option<T>) -> Option<T> {
+    let t0 = amigaos4::arch::timebase();
+    loop {
+        if let Some(v) = f() {
+            return Some(v);
+        }
+        if ms_since(t0) >= ms {
+            return None;
+        }
+        busy_ms(5);
+    }
+}
+
+/// An ARexx host served to a script the test writes and starts with Rx:
+/// each command's answer is checked by what the script sends next.
+fn run_rexx(t: &mut Tally) {
+    use amigaos4::rexx::{self, Host};
+
+    // SAFETY: reading the glue's global (left NULL on purpose).
+    let null = unsafe { sys::IRexxSys }.is_null();
+    let bad = (Host::open("LIB TEST").err(), Host::open("").err());
+    let host = match Host::open("LIBTEST.REXX") {
+        Ok(h) => h,
+        Err(e) => return t.check(false, format_args!("rexx: host: {}", e)),
+    };
+    t.check(
+        null && matches!(bad, (Some(AmigaError::InvalidArgument(_)), Some(AmigaError::InvalidArgument(_)))) && host.signal_mask() != 0 && host.next().is_none(),
+        format_args!("rexx: a host port through an interface the crate opened; names with a space or empty refused"),
+    );
+
+    let script: &[u8] = b"/* libtest rexx */\nOPTIONS RESULTS\nADDRESS 'LIBTEST.REXX'\n'ECHO caf' || 'E9'x\n'SAW' rc result\n'FAIL'\n'SAW' rc\n'DROP'\n'SAW' rc\nOPTIONS NO RESULTS\n'ECHO plain'\n'SAW' rc\n'DONE'\n";
+    let wrote = dos::fs::File::write_new("T:libtest.rexx", script);
+    let started = dos::misc::system("Run >NIL: Rx T:libtest.rexx", None, None);
+    if wrote.is_err() || started != Ok(0) {
+        return t.check(false, format_args!("rexx: starting the script: {:?} {:?}", wrote, started));
+    }
+    // (command bytes, wants a result, is a command), in arrival order.
+    let mut seen: Vec<(Vec<u8>, bool, bool)> = Vec::new();
+    let mut done = false;
+    while !done {
+        let Some(command) = poll_for(20_000, || host.next()) else { break };
+        let bytes = command.bytes().to_vec();
+        seen.push((bytes.clone(), command.wants_result(), command.is_command()));
+        say!("info: rexx: {:?} (text {:?})", bytes.escape_ascii(), command.text_lossy());
+        match bytes.split(|b| *b == b' ').next().unwrap_or(&[]) {
+            b"ECHO" => command.reply(rexx::RC_OK, Some(&bytes[5..])),
+            b"FAIL" => command.fail(rexx::RC_ERROR, 0),
+            b"DROP" => drop(command),
+            b"DONE" => {
+                done = true;
+                command.reply_text("bye");
+            }
+            _ => command.reply(rexx::RC_OK, None),
+        }
+    }
+    let line = |n: usize| seen.get(n).map(|s| s.0.as_slice()).unwrap_or(&[]);
+    t.check(done && seen.len() == 9 && seen.iter().all(|s| s.2), format_args!("rexx: the script's 9 commands arrived, each an RXCOMM ({} came)", seen.len()));
+    t.check(
+        line(0) == b"ECHO caf\xe9" && seen.first().is_some_and(|s| s.1) && line(1) == b"SAW 0 caf\xe9",
+        format_args!("rexx: a command's bytes as sent; reply(0, result) is the script's RC 0 and RESULT ({:?})", line(1).escape_ascii()),
+    );
+    t.check(line(2) == b"FAIL" && line(3) == b"SAW 10", format_args!("rexx: fail(10) is the script's RC 10 ({:?})", line(3).escape_ascii()));
+    t.check(line(4) == b"DROP" && line(5) == b"SAW 20", format_args!("rexx: a command dropped unanswered is the script's RC 20 ({:?})", line(5).escape_ascii()));
+    t.check(
+        line(6) == b"ECHO plain" && seen.get(6).is_some_and(|s| !s.1) && line(7) == b"SAW 0",
+        format_args!("rexx: without OPTIONS RESULTS no result is wanted, and one given is not made ({:?})", line(7).escape_ascii()),
+    );
+    t.check(rexx::latin1_to_string(b"caf\xe9") == "caf\u{e9}" && rexx::string_to_latin1("caf\u{e9}\u{2014}") == b"caf\xe9?", format_args!("rexx: ISO 8859-1 to and from a String"));
+
+    drop(host);
+    let again = Host::open("LIBTEST.REXX").is_ok();
+    t.check(again, format_args!("rexx: the port's name is free again after the host is dropped"));
+    let _ = dos::fs::delete("T:libtest.rexx");
+    let m0 = avail();
+    for _ in 0..200 {
+        let _ = Host::open("LIBTEST.CYCLE");
+    }
+    say!("info: rexx: free memory around 200 open/close cycles: {:+} bytes", avail() as i64 - m0 as i64);
+}
+
+fn run_cx(t: &mut Tally) {
+    use amigaos4::commodities::{self as cx, Broker, BrokerSpec, Command, Event};
+
+    // SAFETY: reading the glue's global (left NULL on purpose).
+    let null = unsafe { sys::ICommodities }.is_null();
+    let spec = BrokerSpec { name: "libtest_cx", title: "libtest", description: "The amigaos4 crate's commodity test", ..Default::default() };
+    let broker = match Broker::new(&spec) {
+        Ok(b) => b,
+        Err(e) => return t.check(false, format_args!("cx: broker: {}", e)),
+    };
+    let unnamed = Broker::new(&BrokerSpec::default()).err();
+    t.check(null && broker.signal_mask() != 0 && matches!(unnamed, Some(AmigaError::InvalidArgument(_))), format_args!("cx: a broker through an interface the crate opened; one without a name refused"));
+
+    let second = Broker::new(&spec).err();
+    let told = poll_for(1000, || broker.next());
+    t.check(second == Some(AmigaError::Exists) && told == Some(Event::Unique), format_args!("cx: a second broker of the name is refused and the first is told ({:?}, {:?})", second, told));
+    let twin = Broker::new(&BrokerSpec { duplicates: true, ..spec });
+    t.check(twin.is_ok(), format_args!("cx: with duplicates allowed a second broker is made ({:?})", twin.as_ref().err()));
+    drop(twin);
+
+    let keys = (broker.hot_key("ctrl alt l", 7), broker.hot_key("f10", 8), broker.hot_key("no such key at all", 9));
+    t.check(
+        matches!(keys, (Ok(()), Ok(()), Err(AmigaError::InvalidArgument(_)))),
+        format_args!("cx: hot keys from descriptions; one that does not parse refused ({:?})", keys.2),
+    );
+    broker.activate(true);
+    // ListChanged may come in between: it is skipped.
+    let command_event = |what: Command| {
+        let sent = cx::command("libtest_cx", what);
+        (sent, poll_for(1000, || broker.next().filter(|e| *e != Event::ListChanged)))
+    };
+    let got = [command_event(Command::Disable), command_event(Command::Enable), command_event(Command::Appear), command_event(Command::Disappear), command_event(Command::Kill)];
+    t.check(
+        got == [(Ok(true), Some(Event::Disable)), (Ok(true), Some(Event::Enable)), (Ok(true), Some(Event::Appear)), (Ok(true), Some(Event::Disappear)), (Ok(true), Some(Event::Kill))],
+        format_args!("cx: Disable, Enable, Appear, Disappear and Kill sent by name each arrive ({:?})", got),
+    );
+    let nobody = cx::command("libtest_no_such_broker", Command::Kill);
+    t.check(nobody == Ok(false), format_args!("cx: a command for a broker that does not exist says so ({:?})", nobody));
+
+    drop(broker);
+    let gone = cx::command("libtest_cx", Command::Kill);
+    t.check(gone == Ok(false), format_args!("cx: the broker is gone after the drop ({:?})", gone));
+    let m0 = avail();
+    for _ in 0..100 {
+        if let Ok(b) = Broker::new(&spec) {
+            let _ = b.hot_key("ctrl alt l", 7);
+            b.activate(true);
+        }
+    }
+    say!("info: cx: free memory around 100 broker/hot key/drop cycles: {:+} bytes", avail() as i64 - m0 as i64);
+}
+
+/// Waits for the hot key ctrl-alt-l twice (pressed from the host), then
+/// for f10 once while inactive (which must not arrive) and once active.
+fn run_cxgui(t: &mut Tally) {
+    use amigaos4::commodities::{Broker, BrokerSpec, Event};
+    let spec = BrokerSpec { name: "libtest_cxgui", title: "libtest", description: "Hot key: ctrl alt l", ..Default::default() };
+    let broker = match Broker::new(&spec).and_then(|b| b.hot_key("ctrl alt l", 7).map(|_| b)) {
+        Ok(b) => b,
+        Err(e) => return t.check(false, format_args!("cxgui: broker: {}", e)),
+    };
+    broker.activate(true);
+    say!("cxgui: waiting for ctrl-alt-l, twice");
+    let mut keys = 0;
+    let all = poll_for(120_000, || {
+        while let Some(e) = broker.next() {
+            say!("info: cxgui: {:?}", e);
+            keys += (e == Event::HotKey(7)) as u32;
+        }
+        (keys >= 2).then_some(())
+    });
+    t.check(all.is_some(), format_args!("cxgui: the hot key pressed twice arrived twice as HotKey(7) ({} came)", keys));
+    broker.activate(false);
+    say!("cxgui: inactive: press ctrl-alt-l once more within 20 s");
+    let stray = poll_for(20_000, || broker.next().filter(|e| matches!(e, Event::HotKey(_))));
+    t.check(stray.is_none(), format_args!("cxgui: an inactive broker's hot key does not arrive ({:?})", stray));
+}
+
+fn run_clip(t: &mut Tally) {
+    use amigaos4::clipboard;
+    // SAFETY: reading the glue's global (left NULL on purpose).
+    let null = unsafe { sys::ITextClip }.is_null();
+    let before = clipboard::read_text();
+    say!("info: clip: the clipboard held {:?}", before.as_ref().map(|o| o.as_ref().map(|v| v.len())));
+    let text: &[u8] = b"libtest: caf\xe9, two lines\nand a tab\there";
+    let wrote = clipboard::write_text(text);
+    let back = clipboard::read_text();
+    t.check(null && wrote.is_ok() && back.as_ref().ok().and_then(|o| o.as_deref()) == Some(text), format_args!("clip: ISO 8859-1 text written to the clipboard reads back the same, through an interface the crate opened ({:?})", wrote));
+    let long: Vec<u8> = (0..40_000u32).map(|n| b'a' + (n % 26) as u8).collect();
+    let wrote = clipboard::write_text(&long);
+    let back = clipboard::read_text();
+    t.check(wrote.is_ok() && back.as_ref().ok().and_then(|o| o.as_deref()) == Some(&long[..]), format_args!("clip: 40000 bytes written read back the same"));
+    let m0 = avail();
+    for _ in 0..200 {
+        let _ = clipboard::read_text();
+    }
+    say!("info: clip: free memory around 200 reads of 40000 bytes: {:+} bytes", avail() as i64 - m0 as i64);
+    // Put back what the user had (or a short text: there is no call to
+    // empty the clipboard).
+    let restored = clipboard::write_text(before.ok().flatten().as_deref().unwrap_or(b"libtest"));
+    t.check(restored.is_ok(), format_args!("clip: the earlier text put back"));
+}
+
+fn run_cancel(t: &mut Tally) {
+    use amigaos4::signal::{self, Cancel, Signal, SignalTarget};
+    let me = SignalTarget::new(signal::current_task(), Cancel::MASK);
+    let quiet = !Cancel::requested();
+    // SAFETY: the calling task's own Ctrl-C signal.
+    unsafe { me.send() };
+    let first = Cancel::wait(0);
+    let after = Cancel::requested();
+    t.check(quiet && first == Cancel::MASK && !after, format_args!("cancel: Cancel::wait returns for Ctrl-C alone and clears it ({:#x})", first));
+    let other = Signal::alloc();
+    if let Ok(s) = &other {
+        // SAFETY: the calling task's own signal bit, still allocated.
+        unsafe { s.target().send() };
+        let got = Cancel::wait(s.mask());
+        // SAFETY: as above, with Ctrl-C.
+        unsafe {
+            s.target().send();
+            me.send();
+        }
+        let both = Cancel::wait(s.mask());
+        t.check(got == s.mask() && both == s.mask() | Cancel::MASK, format_args!("cancel: Cancel::wait returns the other signals, with Ctrl-C's when both came ({:#x}, {:#x})", got, both));
+    } else {
+        t.check(false, format_args!("cancel: no signal bit"));
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn rust_main(args: *const u8, arglen: i32) -> i32 {
     // SAFETY: the Shell's argument string, `arglen` bytes.
@@ -3967,6 +4186,21 @@ pub extern "C" fn rust_main(args: *const u8, arglen: i32) -> i32 {
     }
     if what == "app" || what == "all" {
         run_app(&mut t);
+    }
+    if what == "rexx" || what == "all" {
+        run_rexx(&mut t);
+    }
+    if what == "cx" || what == "all" {
+        run_cx(&mut t);
+    }
+    if what == "cxgui" {
+        run_cxgui(&mut t);
+    }
+    if what == "clip" || what == "all" {
+        run_clip(&mut t);
+    }
+    if what == "cancel" || what == "all" {
+        run_cancel(&mut t);
     }
     if what == "gfx" || what == "all" {
         run_gfx(&mut t);

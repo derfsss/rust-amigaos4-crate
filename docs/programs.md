@@ -91,7 +91,8 @@ The crate gives every interface global it reads a weak NULL definition.
 clib4 sets its own (`IExec`, `IDOS`, `IUtility`, `IElf`) and these replace
 the weak ones; for the rest, a NULL global makes the safe module open the
 library itself the first time it is needed. So you turn on a feature and
-call the API.
+call the API. Only the raw `sys` wrappers need a global set: assign it
+(`unsafe { sys::ITextClip = interface }`) before the first call.
 
 ## Stack and version cookies
 
@@ -282,6 +283,11 @@ What each part does:
 - `win.wait(others)` sleeps until a window event or one of the signals in
   `others` arrives. Pass `Cancel::MASK` from `amigaos4::signal` to stop on
   Ctrl-C too.
+
+A program that prints, reads files or sleeps should call
+`Cancel::install_handler()` first: without it clib4 ends the program on
+Ctrl-C before your code sees it. See "Ctrl-C in a `std` program" in
+[exec/tasks-and-sync.md](exec/tasks-and-sync.md).
 
 ## A second example: files
 

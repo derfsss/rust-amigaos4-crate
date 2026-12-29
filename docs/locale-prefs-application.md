@@ -372,9 +372,39 @@ fn remote() -> Result<()> {
 | `application::find_identifier(id)` | The same, by identifier. |
 | `application::list()` | Every registered application as `(AppId, name)` pairs, copied. |
 
+### Notifications
+
+`Application::notify` hands a pop-up message to the notification server (Ringhio), which shows it for a few seconds.
+
+```rust
+use amigaos4::application::{Application, Notification, RegisterOptions};
+
+fn tell() -> amigaos4::Result<()> {
+    let me = Application::register("MyProg", &RegisterOptions { no_icon: true, ..Default::default() })?;
+    me.notify(&Notification {
+        title: Some("MyProg"),
+        text: Some("Work:Docs checked: 12 findings"),
+        ..Default::default()
+    })
+}
+```
+
+| `Notification` field | Meaning |
+|---|---|
+| `title`, `text` | What the pop-up shows (31 characters of the title). |
+| `image_file` | A picture file shown beside the text. |
+| `pub_screen` | The public screen to show it on; `"FRONT"` is the frontmost. Workbench by default. |
+| `back_msg` | Sent back to you as `Event::Custom` when the user double-clicks the pop-up; `"URL:..."` opens a browser instead. |
+| `close_on_double_click` | A double-click closes the pop-up. |
+| `update` | Replace this application's earlier pop-ups. |
+| `log_only` | Only write it to the notification log. |
+| `priority` | Above 8 the screen flashes; 10 stays until the user closes it. |
+
+The call returns as soon as the message is queued. `Err(Unsupported)` means no notification server is running, `Err(InUse)` that it takes no message now; as the autodoc says, a program that must be heard then falls back to a requester.
+
 ### Limitations
 
-Not wrapped: notification pop-ups, icon locking, the global application settings, and the Workbench start-up tags.
+Not wrapped: icon locking, the global application settings, and the Workbench start-up tags.
 
 ---
 

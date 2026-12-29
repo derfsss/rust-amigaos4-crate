@@ -193,6 +193,9 @@ it as "please stop":
   use with `?` in a long loop.
 - `Cancel::MASK`: the bit, to include in your own waits.
   `timer::Waiter` does this for you.
+- `Cancel::wait(mask)`: wait for `mask`'s signals or Ctrl-C; the result
+  has `Cancel::MASK` set for Ctrl-C.
+- `Cancel::install_handler()`: for `std` programs, see below.
 
 ```rust
 use amigaos4::signal::Cancel;
@@ -205,6 +208,39 @@ fn long_job() -> amigaos4::Result<()> {
     Ok(())
 }
 ```
+
+#### Ctrl-C in a `std` program
+
+A `std` program runs on clib4, and clib4's functions look for Ctrl-C
+themselves. A Ctrl-C that comes while the program is inside the C library
+(file or console I/O, `std::thread::sleep`, ...) becomes the C signal
+SIGINT before the program sees the exec signal, and SIGINT's default
+action ends the program at once: the Shell prints `***Break`, the return
+code is 20, destructors do not run and buffered output is lost. Only a
+program that sits in `signal::wait` sees the exec signal.
+
+Call `Cancel::install_handler()` once at the start. Ctrl-C inside the C
+library then only sets a flag, and `Cancel::requested`, `Cancel::check`
+and `Cancel::wait` report it whichever way it came:
+
+```rust
+use amigaos4::signal::Cancel;
+
+fn main() {
+    Cancel::install_handler().expect("SIGINT");
+    for line in 0..100_000 {
+        if Cancel::requested() {
+            eprintln!("stopped at line {line}");
+            std::process::exit(5);
+        }
+        println!("line {line}");
+    }
+}
+```
+
+Use `Cancel::wait(mask)` instead of `signal::wait(mask | Cancel::MASK)`
+in such a program: it returns at once when the handler has already caught
+a Ctrl-C. Tested by `testprogs/stdtest`.
 
 Rules from exec: never call `Wait` from an interrupt, and do not allocate
 or free signals in exception code.

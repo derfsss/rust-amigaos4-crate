@@ -10,9 +10,12 @@
 //! [`Application::send`] sends a [`Request`] to another application (or
 //! to all with [`AppId::ALL`]).
 //!
+//! [`Application::notify`] shows a pop-up message through the notification
+//! server (Ringhio).
+//!
 //! [`find`], [`find_identifier`] and [`list`] look other applications up.
-//! Not wrapped: notifications pop-ups, icon locking, the global
-//! application settings, Workbench start-up tags.
+//! Not wrapped: icon locking, the global application settings, Workbench
+//! start-up tags.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -35,6 +38,21 @@ const FINDAPP_NAME: u32 = TAG_USER + 1;
 const FINDAPP_APP_IDENTIFIER: u32 = TAG_USER + 3;
 const APPATTR_PORT: u32 = TAG_USER + 1;
 const APPATTR_APP_IDENTIFIER: u32 = TAG_USER + 5;
+const APPNOTIFY_TITLE: u32 = TAG_USER + 1;
+const APPNOTIFY_UPDATE: u32 = TAG_USER + 2;
+const APPNOTIFY_PRI: u32 = TAG_USER + 3;
+const APPNOTIFY_PUB_SCREEN_NAME: u32 = TAG_USER + 4;
+const APPNOTIFY_IMAGE_FILE: u32 = TAG_USER + 5;
+const APPNOTIFY_BACK_MSG: u32 = TAG_USER + 6;
+const APPNOTIFY_CLOSE_ON_DC: u32 = TAG_USER + 7;
+const APPNOTIFY_TEXT: u32 = TAG_USER + 8;
+const APPNOTIFY_LOG_ONLY: u32 = TAG_USER + 10;
+const APPNOTIFY_OK_MSGQUEUED: u32 = 0;
+const APPNOTIFY_ERROR_OUTOFMEM: u32 = 10;
+const APPNOTIFY_ERROR_TOOMANYMESSAGESQUEUED: u32 = 20;
+const APPNOTIFY_ERROR_GAMEMODEACTIVE: u32 = 70;
+const APPNOTIFY_ERROR_TAGS: u32 = 100;
+const APPNOTIFY_ERROR_SERVERNOTRUNNING: u32 = 120;
 
 /// struct ApplicationMsg: an exec Message (20 bytes), senderAppID, type,
 /// then a STRPTR for OpenDoc/PrintDoc/CustomMsg (tests/layout/application.c).
@@ -66,6 +84,31 @@ pub struct RegisterOptions<'a> {
     pub hidden: bool,
     /// A line describing the application (V53.2).
     pub description: Option<&'a str>,
+}
+
+/// A pop-up message for [`Application::notify`]. Texts are in the
+/// system's character set.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Notification<'a> {
+    /// The pop-up's title (31 characters are shown).
+    pub title: Option<&'a str>,
+    pub text: Option<&'a str>,
+    /// An image file (any picture datatype) shown beside the text.
+    pub image_file: Option<&'a str>,
+    /// The public screen to show it on ("FRONT": the frontmost); the
+    /// Workbench screen by default.
+    pub pub_screen: Option<&'a str>,
+    /// Sent back as [`Event::Custom`] when the user double-clicks the
+    /// pop-up ("URL:..." opens a browser instead).
+    pub back_msg: Option<&'a str>,
+    /// Close the pop-up on a double-click.
+    pub close_on_double_click: bool,
+    /// Replace this application's earlier pop-ups, shown or queued.
+    pub update: bool,
+    /// Only write it to the notification log.
+    pub log_only: bool,
+    /// Above 8 the screen flashes; 10 stays until the user closes it.
+    pub priority: u32,
 }
 
 /// A request one application sends another.
@@ -275,6 +318,42 @@ impl Application {
             if got & others != 0 {
                 return (self.next(), got & others);
             }
+        }
+    }
+
+    /// NotifyA: queue a pop-up message with the notification server.
+    /// `Unsupported` when no server is running, `InUse` when it takes no
+    /// message now (too many queued, or a game has the screen),
+    /// `IoError(code)` for the library's other APPNOTIFY_ERROR codes.
+    pub fn notify(&self, n: &Notification<'_>) -> Result<()> {
+        let copy = |s: Option<&str>| s.map(|s| c_copy(s.as_bytes())).transpose();
+        let texts = [
+            (APPNOTIFY_TITLE, copy(n.title)?),
+            (APPNOTIFY_TEXT, copy(n.text)?),
+            (APPNOTIFY_IMAGE_FILE, copy(n.image_file)?),
+            (APPNOTIFY_PUB_SCREEN_NAME, copy(n.pub_screen)?),
+            (APPNOTIFY_BACK_MSG, copy(n.back_msg)?),
+        ];
+        let mut tags = Vec::with_capacity(10);
+        for (tag, text) in &texts {
+            if let Some(t) = text {
+                tags.push(TagItem { ti_Tag: *tag, ti_Data: t.as_ptr() as u32 });
+            }
+        }
+        tags.push(TagItem { ti_Tag: APPNOTIFY_CLOSE_ON_DC, ti_Data: n.close_on_double_click as u32 });
+        tags.push(TagItem { ti_Tag: APPNOTIFY_UPDATE, ti_Data: n.update as u32 });
+        tags.push(TagItem { ti_Tag: APPNOTIFY_LOG_ONLY, ti_Data: n.log_only as u32 });
+        tags.push(TagItem { ti_Tag: APPNOTIFY_PRI, ti_Data: n.priority });
+        tags.push(TagItem { ti_Tag: TAG_DONE, ti_Data: 0 });
+        // SAFETY: an open (v2) interface, our application and a
+        // TAG_DONE-ended list whose strings live across the call.
+        match unsafe { ((*self.i).NotifyA)(self.i, self.id, tags.as_mut_ptr()) } {
+            APPNOTIFY_OK_MSGQUEUED => Ok(()),
+            APPNOTIFY_ERROR_OUTOFMEM => Err(AmigaError::AllocationFailed),
+            APPNOTIFY_ERROR_TOOMANYMESSAGESQUEUED | APPNOTIFY_ERROR_GAMEMODEACTIVE => Err(AmigaError::InUse),
+            APPNOTIFY_ERROR_TAGS => Err(AmigaError::InvalidArgument("notification tags")),
+            APPNOTIFY_ERROR_SERVERNOTRUNNING => Err(AmigaError::Unsupported("no notification server is running")),
+            other => Err(AmigaError::IoError(other as i32)),
         }
     }
 

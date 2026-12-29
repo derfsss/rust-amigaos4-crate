@@ -18,4 +18,4 @@ opt-level = "s"
 lto = true
 
 [dependencies]
-amigaos4 = { path = "../..", default-features = false, features = ["dos", "utility", "pci", "expansion", "timer", "bsdsocket", "locale", "application", "prefs_objects", "graphics", "intuition", "gadtools", "layers", "workbench", "icon", "datatypes", "console", "elf", "amigainput", "asl", "reaction", "popupmenu"] }
+amigaos4 = { path = "../..", default-features = false, features = ["dos", "utility", "pci", "expansion", "timer", "bsdsocket", "locale", "application", "prefs_objects", "graphics", "intuition", "gadtools", "layers", "workbench", "icon", "datatypes", "console", "elf", "amigainput", "asl", "reaction", "popupmenu", "rexxsys", "commodities", "textclip"] }

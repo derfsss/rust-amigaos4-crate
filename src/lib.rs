@@ -68,6 +68,10 @@ pub mod asl;
 pub mod application;
 
 pub mod avl;
+#[cfg(feature = "textclip")]
+pub mod clipboard;
+#[cfg(feature = "commodities")]
+pub mod commodities;
 
 pub mod cstr;
 #[cfg(feature = "debug")]
@@ -91,7 +95,7 @@ pub mod fmt;
 #[cfg(feature = "graphics")]
 pub mod graphics;
 pub mod hook;
-#[cfg(any(feature = "utility", feature = "pci", feature = "expansion", feature = "dos", feature = "timer", feature = "locale", feature = "application", feature = "prefs_objects", feature = "graphics", feature = "intuition", feature = "gadtools", feature = "layers", feature = "workbench", feature = "icon", feature = "datatypes", feature = "elf", feature = "amigainput", feature = "asl", feature = "vulkan", feature = "reaction"))]
+#[cfg(any(feature = "utility", feature = "pci", feature = "expansion", feature = "dos", feature = "timer", feature = "locale", feature = "application", feature = "prefs_objects", feature = "graphics", feature = "intuition", feature = "gadtools", feature = "layers", feature = "workbench", feature = "icon", feature = "datatypes", feature = "elf", feature = "amigainput", feature = "asl", feature = "vulkan", feature = "reaction", feature = "rexxsys", feature = "commodities", feature = "textclip"))]
 pub(crate) mod iface;
 pub mod interrupt;
 #[cfg(feature = "intuition")]
@@ -131,6 +135,8 @@ pub mod pool;
 pub mod port;
 #[cfg(feature = "prefs_objects")]
 pub mod prefs;
+#[cfg(feature = "rexxsys")]
+pub mod rexx;
 pub mod signal;
 pub mod stack;
 pub mod sync;

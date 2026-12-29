@@ -96,8 +96,9 @@ Both are built with `tools/build-package.sh <folder>` on Linux or WSL.
 |---|---|
 | [dos.md](dos.md) | Files, locks, directories, processes, ReadArgs, notification, volumes and assigns. |
 | [utility.md](utility.md) | utility.library: dates, tag lists, named objects, text, SHA-1 and random numbers. |
-| [locale-prefs-application.md](locale-prefs-application.md) | Locales and catalogs, PrefsObjects, and application.library. |
+| [locale-prefs-application.md](locale-prefs-application.md) | Locales and catalogs, PrefsObjects, and application.library with its notifications. |
 | [workbench.md](workbench.md) | AppWindows, AppIcons, AppMenuItems, Workbench start-up and tool types. |
+| [arexx-commodities-clipboard.md](arexx-commodities-clipboard.md) | An ARexx host port, a commodity with hot keys, and text on the clipboard. |
 | [datatypes.md](datatypes.md) | Identifying files and reading pictures and other data through datatypes. |
 | [console.md](console.md) | console.device: key conversion and console windows. |
 | [elf.md](elf.md) | Reading ELF files and loading shared objects. |

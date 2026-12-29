@@ -82,8 +82,11 @@ These add a safe Rust module on top of the raw bindings.
 | `elf` | `elf`: `ElfFile`, `SharedObject` | `dos` | – | [elf.md](elf.md) |
 | `amigainput` | the module named `input`: `Context`, `Device`, `State` (AmigaInput, polled) | – | – | [input.md](input.md) |
 | `locale` | `locale`: `Locale` (texts, dates, `format`), `Catalog` | – | – | [locale-prefs-application.md](locale-prefs-application.md) |
-| `application` | `application`: `Application`, `Event`, `Request` | – | – | [locale-prefs-application.md](locale-prefs-application.md) |
+| `application` | `application`: `Application`, `Event`, `Request`, `Notification` | – | – | [locale-prefs-application.md](locale-prefs-application.md) |
 | `prefs_objects` | `prefs`: `PrefsDict`, `PrefsArray`, `Value` | – | – | [locale-prefs-application.md](locale-prefs-application.md) |
+| `rexxsys` | `rexx`: `Host`, `Command` (an ARexx host port) | – | – | [arexx-commodities-clipboard.md](arexx-commodities-clipboard.md) |
+| `commodities` | `commodities`: `Broker`, `BrokerSpec`, `Event`, `command` | – | – | [arexx-commodities-clipboard.md](arexx-commodities-clipboard.md) |
+| `textclip` | `clipboard`: `read_text`, `write_text` | – | – | [arexx-commodities-clipboard.md](arexx-commodities-clipboard.md) |
 | `bsdsocket` | `bsdsocket` (`SocketLib`, Roadshow statistics and constants) and `net` (`Socket`, `TcpStream`, `TcpListener`, `UdpSocket`, `resolve`) | `utility` | – | [networking.md](networking.md) |
 
 Note the two input features: **`amigainput`** gives the safe module

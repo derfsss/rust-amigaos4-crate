@@ -48,9 +48,26 @@ pub fn peek(mask: u32) -> u32 {
 
 /// Ctrl-C for the calling task, as a request to stop: the Shell (and
 /// `Break`) send SIGBREAKF_CTRL_C. A long loop calls [`Cancel::check`]
-/// now and then; waits that should end on Ctrl-C include [`Cancel::MASK`]
-/// (as `timer::Waiter` does).
+/// now and then; waits that should end on Ctrl-C use [`Cancel::wait`] or
+/// include [`Cancel::MASK`] (as `timer::Waiter` does).
+///
+/// A program on `std` runs on clib4, whose functions look for Ctrl-C
+/// themselves: one that comes while the program is inside the C library
+/// (file and console I/O, `std::thread::sleep`, ...) is turned into SIGINT
+/// before the program can see the signal, and SIGINT's default action ends
+/// the program at once (`***Break`, return code 20). Such a program calls
+/// [`Cancel::install_handler`] first: Ctrl-C then only sets a flag, which
+/// [`Cancel::requested`], [`Cancel::check`] and [`Cancel::wait`] read
+/// along with the signal.
 pub struct Cancel;
+
+/// Set by the SIGINT handler of [`Cancel::install_handler`].
+static INTERRUPTED: core::sync::atomic::AtomicBool = core::sync::atomic::AtomicBool::new(false);
+
+#[cfg(all(feature = "std", target_os = "amigaos"))]
+extern "C" fn on_interrupt(_signal: i32) {
+    INTERRUPTED.store(true, core::sync::atomic::Ordering::Relaxed);
+}
 
 impl Cancel {
     /// The signal Ctrl-C sets.
@@ -58,7 +75,39 @@ impl Cancel {
 
     /// Has Ctrl-C come since the last look? Clears it.
     pub fn requested() -> bool {
-        take(Self::MASK) != 0
+        // Both are looked at, so that both are cleared.
+        let flagged = INTERRUPTED.swap(false, core::sync::atomic::Ordering::Relaxed);
+        take(Self::MASK) != 0 || flagged
+    }
+
+    /// Wait for one of `mask`'s signals or Ctrl-C; returns those that came,
+    /// with [`Cancel::MASK`] set for Ctrl-C. Returns at once when a Ctrl-C
+    /// is pending (caught by the handler or still signalled).
+    pub fn wait(mask: u32) -> u32 {
+        if INTERRUPTED.swap(false, core::sync::atomic::Ordering::Relaxed) {
+            return Self::MASK | take(mask | Self::MASK);
+        }
+        wait(mask | Self::MASK)
+    }
+
+    /// For a program on `std` (clib4): take over SIGINT, so that a Ctrl-C
+    /// that comes inside a C library call no longer ends the program but
+    /// is reported by `requested`, `check` and `wait`. The handler stays
+    /// for the rest of the program. The handler runs in the task that was
+    /// inside the C library: checks made by another thread see it too.
+    #[cfg(all(feature = "std", target_os = "amigaos"))]
+    pub fn install_handler() -> Result<()> {
+        extern "C" {
+            fn signal(number: i32, handler: extern "C" fn(i32)) -> isize;
+        }
+        const SIGINT: i32 = 2;
+        const SIG_ERR: isize = -1;
+        // SAFETY: the C library's signal(); the handler only stores to an
+        // atomic.
+        if unsafe { signal(SIGINT, on_interrupt) } == SIG_ERR {
+            return Err(AmigaError::InvalidArgument("signal(SIGINT) was refused"));
+        }
+        Ok(())
     }
 
     /// `Err(Cancelled)` if Ctrl-C has come (cleared), else `Ok(())`.
