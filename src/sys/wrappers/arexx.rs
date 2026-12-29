@@ -11,7 +11,7 @@ use crate::sys::interfaces::arexx::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IARexx: *mut ARexxIFace;
+    pub static mut IARexx: *mut ARexxIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

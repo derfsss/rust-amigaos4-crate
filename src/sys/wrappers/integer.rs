@@ -11,7 +11,7 @@ use crate::sys::interfaces::integer::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IInteger: *mut IntegerIFace;
+    pub static mut IInteger: *mut IntegerIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

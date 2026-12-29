@@ -11,7 +11,7 @@ use crate::sys::interfaces::cw3_floppy::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICW3Floppy: *mut CW3FloppyIFace;
+    pub static mut ICW3Floppy: *mut CW3FloppyIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

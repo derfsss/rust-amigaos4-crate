@@ -11,7 +11,7 @@ use crate::sys::interfaces::sketchboard::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ISketchBoard: *mut SketchBoardIFace;
+    pub static mut ISketchBoard: *mut SketchBoardIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

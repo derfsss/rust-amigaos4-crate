@@ -9,7 +9,7 @@ use crate::sys::interfaces::locale::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ILocale: *mut LocaleIFace;
+    pub static mut ILocale: *mut LocaleIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -9,7 +9,7 @@ use crate::sys::interfaces::graphics::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IGraphics: *mut GraphicsIFace;
+    pub static mut IGraphics: *mut GraphicsIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

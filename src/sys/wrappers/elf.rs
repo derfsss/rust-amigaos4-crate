@@ -12,7 +12,7 @@ use crate::sys::interfaces::elf::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IElf: *mut ElfIFace;
+    pub static mut IElf: *mut ElfIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

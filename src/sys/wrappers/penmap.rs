@@ -11,7 +11,7 @@ use crate::sys::interfaces::penmap::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPenMap: *mut PenMapIFace;
+    pub static mut IPenMap: *mut PenMapIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

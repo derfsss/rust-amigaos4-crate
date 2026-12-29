@@ -11,7 +11,7 @@ use crate::sys::interfaces::filler::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IFiller: *mut FillerIFace;
+    pub static mut IFiller: *mut FillerIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

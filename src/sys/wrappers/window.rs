@@ -11,7 +11,7 @@ use crate::sys::interfaces::window::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IWindow: *mut WindowIFace;
+    pub static mut IWindow: *mut WindowIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -11,7 +11,7 @@ use crate::sys::interfaces::speedbar::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ISpeedBar: *mut SpeedBarIFace;
+    pub static mut ISpeedBar: *mut SpeedBarIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

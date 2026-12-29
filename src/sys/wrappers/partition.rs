@@ -10,7 +10,7 @@ use crate::sys::interfaces::partition::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPartition: *mut PartitionIFace;
+    pub static mut IPartition: *mut PartitionIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

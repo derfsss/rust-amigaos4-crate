@@ -10,7 +10,7 @@ use crate::sys::interfaces::cyrus::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICyrus: *mut CyrusIFace;
+    pub static mut ICyrus: *mut CyrusIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -13,7 +13,7 @@ use crate::sys::interfaces::nv::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static INV: *mut NVIFace;
+    pub static mut INV: *mut NVIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

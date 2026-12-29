@@ -11,7 +11,7 @@ use crate::sys::interfaces::string_gc::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IString: *mut StringIFace;
+    pub static mut IString: *mut StringIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

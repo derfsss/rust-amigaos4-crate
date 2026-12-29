@@ -12,7 +12,7 @@ use crate::sys::interfaces::openfirmware::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IOpenFirmware: *mut OpenFirmwareIFace;
+    pub static mut IOpenFirmware: *mut OpenFirmwareIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -4,7 +4,7 @@ use crate::sys::types::*;
 use crate::sys::interfaces::p96::*;
 
 #[cfg(target_os = "amigaos")]
-extern "C" { pub static IP96: *mut P96IFace; }
+extern "C" { pub static mut IP96: *mut P96IFace; }
 #[cfg(not(target_os = "amigaos"))]
 #[allow(non_upper_case_globals)]
 pub static mut IP96: *mut P96IFace = core::ptr::null_mut();

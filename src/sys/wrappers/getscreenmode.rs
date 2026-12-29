@@ -11,7 +11,7 @@ use crate::sys::interfaces::getscreenmode::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IGetScreenMode: *mut GetScreenModeIFace;
+    pub static mut IGetScreenMode: *mut GetScreenModeIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

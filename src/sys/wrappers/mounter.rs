@@ -10,7 +10,7 @@ use crate::sys::interfaces::mounter::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IMounter: *mut MounterIFace;
+    pub static mut IMounter: *mut MounterIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

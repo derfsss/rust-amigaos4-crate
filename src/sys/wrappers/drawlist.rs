@@ -11,7 +11,7 @@ use crate::sys::interfaces::drawlist::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDrawList: *mut DrawListIFace;
+    pub static mut IDrawList: *mut DrawListIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

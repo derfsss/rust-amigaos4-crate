@@ -4,7 +4,7 @@ use crate::sys::types::*;
 use crate::sys::interfaces::expat::*;
 
 #[cfg(target_os = "amigaos")]
-extern "C" { pub static IExpat: *mut ExpatIFace; }
+extern "C" { pub static mut IExpat: *mut ExpatIFace; }
 #[cfg(not(target_os = "amigaos"))]
 #[allow(non_upper_case_globals)]
 pub static mut IExpat: *mut ExpatIFace = core::ptr::null_mut();

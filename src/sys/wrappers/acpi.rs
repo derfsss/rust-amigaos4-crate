@@ -11,7 +11,7 @@ use crate::sys::interfaces::acpi::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IACPI: *mut ACPIIFace;
+    pub static mut IACPI: *mut ACPIIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

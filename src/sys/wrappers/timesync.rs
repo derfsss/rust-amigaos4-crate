@@ -10,7 +10,7 @@ use crate::sys::interfaces::timesync::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ITimesync: *mut TimesyncIFace;
+    pub static mut ITimesync: *mut TimesyncIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -11,7 +11,7 @@ use crate::sys::interfaces::cw3_sid::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICW3SID: *mut CW3SIDIFace;
+    pub static mut ICW3SID: *mut CW3SIDIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

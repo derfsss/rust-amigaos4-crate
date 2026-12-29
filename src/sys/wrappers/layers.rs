@@ -9,7 +9,7 @@ use crate::sys::interfaces::layers::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ILayers: *mut LayersIFace;
+    pub static mut ILayers: *mut LayersIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

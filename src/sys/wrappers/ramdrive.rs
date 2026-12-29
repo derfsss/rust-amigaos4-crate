@@ -11,7 +11,7 @@ use crate::sys::interfaces::ramdrive::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IRamdrive: *mut RamdriveIFace;
+    pub static mut IRamdrive: *mut RamdriveIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

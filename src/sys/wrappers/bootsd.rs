@@ -10,7 +10,7 @@ use crate::sys::interfaces::bootsd::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IBootSD: *mut BootSDIFace;
+    pub static mut IBootSD: *mut BootSDIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -11,7 +11,7 @@ use crate::sys::interfaces::textclip::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ITextClip: *mut TextClipIFace;
+    pub static mut ITextClip: *mut TextClipIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

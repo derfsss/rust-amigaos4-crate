@@ -15,7 +15,7 @@ use crate::sys::interfaces::screenblanker::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IScreenBlankerLib: *mut ScreenBlankerIFace;
+    pub static mut IScreenBlankerLib: *mut ScreenBlankerIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

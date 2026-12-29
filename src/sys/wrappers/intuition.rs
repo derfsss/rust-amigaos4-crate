@@ -9,7 +9,7 @@ use crate::sys::interfaces::intuition::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IIntuition: *mut IntuitionIFace;
+    pub static mut IIntuition: *mut IntuitionIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -10,7 +10,7 @@ use crate::sys::interfaces::docky::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDocky: *mut DockyIFace;
+    pub static mut IDocky: *mut DockyIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

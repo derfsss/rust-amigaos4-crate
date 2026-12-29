@@ -4,7 +4,7 @@ use crate::sys::types::*;
 use crate::sys::interfaces::usbsys::*;
 
 #[cfg(target_os = "amigaos")]
-extern "C" { pub static IUSBSys: *mut USBSysIFace; }
+extern "C" { pub static mut IUSBSys: *mut USBSysIFace; }
 #[cfg(not(target_os = "amigaos"))]
 #[allow(non_upper_case_globals)]
 pub static mut IUSBSys: *mut USBSysIFace = core::ptr::null_mut();

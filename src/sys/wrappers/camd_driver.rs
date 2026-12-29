@@ -11,7 +11,7 @@ use crate::sys::interfaces::camd_driver::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICamdDriver: *mut CamdDriverIFace;
+    pub static mut ICamdDriver: *mut CamdDriverIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

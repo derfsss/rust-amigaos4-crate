@@ -13,7 +13,7 @@ use crate::sys::interfaces::amigainput::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IAmigaInput: *mut AIN_IFace;
+    pub static mut IAmigaInput: *mut AIN_IFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -12,7 +12,7 @@ use crate::sys::interfaces::catweasel::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICatWeasel: *mut CWIFace;
+    pub static mut ICatWeasel: *mut CWIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

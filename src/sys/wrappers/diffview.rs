@@ -14,7 +14,7 @@ use crate::sys::interfaces::diffview::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDiffView: *mut DiffViewIFace;
+    pub static mut IDiffView: *mut DiffViewIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

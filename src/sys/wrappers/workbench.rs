@@ -9,7 +9,7 @@ use crate::sys::interfaces::workbench::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IWorkbench: *mut WorkbenchIFace;
+    pub static mut IWorkbench: *mut WorkbenchIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

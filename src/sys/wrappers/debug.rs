@@ -12,7 +12,7 @@ use crate::sys::interfaces::debug::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDebug: *mut DebugIFace;
+    pub static mut IDebug: *mut DebugIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

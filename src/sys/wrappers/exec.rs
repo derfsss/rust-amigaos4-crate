@@ -9,7 +9,7 @@ use crate::sys::interfaces::exec::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IExec: *mut ExecIFace;
+    pub static mut IExec: *mut ExecIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

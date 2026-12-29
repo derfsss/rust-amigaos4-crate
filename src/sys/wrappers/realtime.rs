@@ -10,7 +10,7 @@ use crate::sys::interfaces::realtime::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IRealTime: *mut RealTimeIFace;
+    pub static mut IRealTime: *mut RealTimeIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

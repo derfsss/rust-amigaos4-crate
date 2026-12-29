@@ -11,7 +11,7 @@ use crate::sys::interfaces::console::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IConsole: *mut ConsoleIFace;
+    pub static mut IConsole: *mut ConsoleIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

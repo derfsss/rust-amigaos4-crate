@@ -10,7 +10,7 @@ use crate::sys::interfaces::potgo::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPotgo: *mut PotgoIFace;
+    pub static mut IPotgo: *mut PotgoIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

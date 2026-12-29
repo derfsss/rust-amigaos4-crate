@@ -10,7 +10,7 @@ use crate::sys::interfaces::prefs_objects::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPrefsObjects: *mut PrefsObjectsIFace;
+    pub static mut IPrefsObjects: *mut PrefsObjectsIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

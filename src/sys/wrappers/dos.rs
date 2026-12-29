@@ -9,7 +9,7 @@ use crate::sys::interfaces::dos::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDOS: *mut DOSIFace;
+    pub static mut IDOS: *mut DOSIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

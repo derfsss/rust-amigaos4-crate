@@ -5,7 +5,7 @@ use crate::sys::types::*;
 use crate::sys::interfaces::camd::*;
 
 #[cfg(target_os = "amigaos")]
-extern "C" { pub static ICamd: *mut CamdIFace; }
+extern "C" { pub static mut ICamd: *mut CamdIFace; }
 #[cfg(not(target_os = "amigaos"))]
 #[allow(non_upper_case_globals)]
 pub static mut ICamd: *mut CamdIFace = core::ptr::null_mut();

@@ -11,7 +11,7 @@ use crate::sys::interfaces::space::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ISpace: *mut SpaceIFace;
+    pub static mut ISpace: *mut SpaceIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -10,7 +10,7 @@ use crate::sys::interfaces::battmem::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IBattMem: *mut BattMemIFace;
+    pub static mut IBattMem: *mut BattMemIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

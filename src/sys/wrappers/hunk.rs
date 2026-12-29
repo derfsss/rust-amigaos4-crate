@@ -11,7 +11,7 @@ use crate::sys::interfaces::hunk::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IHunk: *mut HunkIFace;
+    pub static mut IHunk: *mut HunkIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -9,7 +9,7 @@ use crate::sys::interfaces::keymap::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IKeymap: *mut KeymapIFace;
+    pub static mut IKeymap: *mut KeymapIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

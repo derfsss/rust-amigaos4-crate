@@ -10,7 +10,7 @@ use crate::sys::interfaces::ahi::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IAHI: *mut AHIIFace;
+    pub static mut IAHI: *mut AHIIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

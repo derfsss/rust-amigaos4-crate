@@ -4,7 +4,7 @@ use crate::sys::types::*;
 use crate::sys::interfaces::warp3d::*;
 
 #[cfg(target_os = "amigaos")]
-extern "C" { pub static IWarp3D: *mut Warp3DIFace; }
+extern "C" { pub static mut IWarp3D: *mut Warp3DIFace; }
 #[cfg(not(target_os = "amigaos"))]
 #[allow(non_upper_case_globals)]
 pub static mut IWarp3D: *mut Warp3DIFace = core::ptr::null_mut();

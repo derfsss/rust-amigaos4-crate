@@ -12,7 +12,7 @@ use crate::sys::interfaces::mmu::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IMMU: *mut MMUIFace;
+    pub static mut IMMU: *mut MMUIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

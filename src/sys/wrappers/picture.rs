@@ -14,7 +14,7 @@ use crate::sys::interfaces::picture::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPicture: *mut PictureIFace;
+    pub static mut IPicture: *mut PictureIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

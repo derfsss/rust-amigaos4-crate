@@ -12,7 +12,7 @@ use crate::sys::interfaces::btree::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IBTree: *mut BTreeIFace;
+    pub static mut IBTree: *mut BTreeIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

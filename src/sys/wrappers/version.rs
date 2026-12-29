@@ -10,7 +10,7 @@ use crate::sys::interfaces::version::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IVersion: *mut VersionIFace;
+    pub static mut IVersion: *mut VersionIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

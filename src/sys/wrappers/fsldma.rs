@@ -14,7 +14,7 @@ use crate::sys::interfaces::fsldma::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IfslDMA: *mut fslDMAIFace;
+    pub static mut IfslDMA: *mut fslDMAIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

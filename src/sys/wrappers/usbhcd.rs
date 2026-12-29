@@ -11,7 +11,7 @@ use crate::sys::interfaces::usbhcd::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IUSBHCD: *mut USBHCDIFace;
+    pub static mut IUSBHCD: *mut USBHCDIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

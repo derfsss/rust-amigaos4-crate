@@ -10,7 +10,7 @@ use crate::sys::interfaces::misc::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IMisc: *mut MiscIFace;
+    pub static mut IMisc: *mut MiscIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

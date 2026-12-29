@@ -12,7 +12,7 @@ use crate::sys::interfaces::resource::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IResource: *mut ResourceIFace;
+    pub static mut IResource: *mut ResourceIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -9,7 +9,7 @@ use crate::sys::interfaces::iffparse::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IIFFParse: *mut IFFParseIFace;
+    pub static mut IIFFParse: *mut IFFParseIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

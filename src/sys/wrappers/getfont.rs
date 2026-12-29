@@ -11,7 +11,7 @@ use crate::sys::interfaces::getfont::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IGetFont: *mut GetFontIFace;
+    pub static mut IGetFont: *mut GetFontIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

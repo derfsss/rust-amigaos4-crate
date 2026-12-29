@@ -12,7 +12,7 @@ use crate::sys::interfaces::colorwheel::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IColorWheel: *mut ColorWheelIFace;
+    pub static mut IColorWheel: *mut ColorWheelIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

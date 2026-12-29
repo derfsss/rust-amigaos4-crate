@@ -11,7 +11,7 @@ use crate::sys::interfaces::iconmodule::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IIconModule: *mut IconModuleIFace;
+    pub static mut IIconModule: *mut IconModuleIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

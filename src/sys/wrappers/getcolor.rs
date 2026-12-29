@@ -11,7 +11,7 @@ use crate::sys::interfaces::getcolor::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IGetColor: *mut GetColorIFace;
+    pub static mut IGetColor: *mut GetColorIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

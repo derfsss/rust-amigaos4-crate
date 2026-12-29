@@ -11,7 +11,7 @@ use crate::sys::interfaces::scroller::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IScroller: *mut ScrollerIFace;
+    pub static mut IScroller: *mut ScrollerIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

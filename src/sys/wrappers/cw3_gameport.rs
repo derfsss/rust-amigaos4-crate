@@ -10,7 +10,7 @@ use crate::sys::interfaces::cw3_gameport::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICW3Gameport: *mut CW3GameportIFace;
+    pub static mut ICW3Gameport: *mut CW3GameportIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

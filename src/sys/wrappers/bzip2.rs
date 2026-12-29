@@ -12,7 +12,7 @@ use crate::sys::interfaces::bzip2::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IBZip2: *mut BZip2IFace;
+    pub static mut IBZip2: *mut BZip2IFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -11,7 +11,7 @@ use crate::sys::interfaces::blankermodule::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IBlankerModule: *mut BlankerModuleIFace;
+    pub static mut IBlankerModule: *mut BlankerModuleIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

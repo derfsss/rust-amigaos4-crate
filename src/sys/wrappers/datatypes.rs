@@ -9,7 +9,7 @@ use crate::sys::interfaces::datatypes::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDataTypes: *mut DataTypesIFace;
+    pub static mut IDataTypes: *mut DataTypesIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

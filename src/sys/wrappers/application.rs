@@ -9,7 +9,7 @@ use crate::sys::interfaces::application::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IApplication: *mut ApplicationIFace;
+    pub static mut IApplication: *mut ApplicationIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

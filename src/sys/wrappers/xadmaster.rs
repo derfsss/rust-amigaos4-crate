@@ -4,7 +4,7 @@ use crate::sys::types::*;
 use crate::sys::interfaces::xadmaster::*;
 
 #[cfg(target_os = "amigaos")]
-extern "C" { pub static IxadMaster: *mut XadMasterIFace; }
+extern "C" { pub static mut IxadMaster: *mut XadMasterIFace; }
 #[cfg(not(target_os = "amigaos"))]
 #[allow(non_upper_case_globals)]
 pub static mut IxadMaster: *mut XadMasterIFace = core::ptr::null_mut();

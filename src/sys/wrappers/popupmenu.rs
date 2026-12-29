@@ -16,7 +16,7 @@ use crate::sys::interfaces::popupmenu::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPopupMenu: *mut PopupMenuIFace;
+    pub static mut IPopupMenu: *mut PopupMenuIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

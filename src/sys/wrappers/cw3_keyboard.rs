@@ -10,7 +10,7 @@ use crate::sys::interfaces::cw3_keyboard::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICW3Keyboard: *mut CW3KeyboardIFace;
+    pub static mut ICW3Keyboard: *mut CW3KeyboardIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

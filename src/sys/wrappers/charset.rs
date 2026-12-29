@@ -11,7 +11,7 @@ use crate::sys::interfaces::charset::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICharset: *mut CharsetIFace;
+    pub static mut ICharset: *mut CharsetIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

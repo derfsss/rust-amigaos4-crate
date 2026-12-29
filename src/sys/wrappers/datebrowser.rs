@@ -11,7 +11,7 @@ use crate::sys::interfaces::datebrowser::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDateBrowser: *mut DateBrowserIFace;
+    pub static mut IDateBrowser: *mut DateBrowserIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

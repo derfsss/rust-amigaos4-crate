@@ -11,7 +11,7 @@ use crate::sys::interfaces::bitmap_gc::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IBitMap: *mut BitMapIFace;
+    pub static mut IBitMap: *mut BitMapIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

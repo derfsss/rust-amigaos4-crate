@@ -9,7 +9,7 @@ use crate::sys::interfaces::diskfont::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDiskfont: *mut DiskfontIFace;
+    pub static mut IDiskfont: *mut DiskfontIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

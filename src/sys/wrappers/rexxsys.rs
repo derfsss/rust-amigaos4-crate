@@ -9,7 +9,7 @@ use crate::sys::interfaces::rexxsys::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IRexxSys: *mut RexxSysIFace;
+    pub static mut IRexxSys: *mut RexxSysIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

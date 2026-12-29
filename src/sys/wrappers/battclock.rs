@@ -11,7 +11,7 @@ use crate::sys::interfaces::battclock::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IBattClock: *mut BattClockIFace;
+    pub static mut IBattClock: *mut BattClockIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

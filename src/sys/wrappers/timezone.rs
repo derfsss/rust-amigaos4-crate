@@ -10,7 +10,7 @@ use crate::sys::interfaces::timezone::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ITimezone: *mut TimezoneIFace;
+    pub static mut ITimezone: *mut TimezoneIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

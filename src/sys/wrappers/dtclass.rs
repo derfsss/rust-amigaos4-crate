@@ -10,7 +10,7 @@ use crate::sys::interfaces::dtclass::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDTClass: *mut DTClassIFace;
+    pub static mut IDTClass: *mut DTClassIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

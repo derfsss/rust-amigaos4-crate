@@ -11,7 +11,7 @@ use crate::sys::interfaces::slider::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ISlider: *mut SliderIFace;
+    pub static mut ISlider: *mut SliderIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

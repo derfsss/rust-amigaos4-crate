@@ -11,7 +11,7 @@ use crate::sys::interfaces::palette::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPalette: *mut PaletteIFace;
+    pub static mut IPalette: *mut PaletteIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

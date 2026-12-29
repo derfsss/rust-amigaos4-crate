@@ -9,7 +9,7 @@ use crate::sys::interfaces::asl::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IAsl: *mut AslIFace;
+    pub static mut IAsl: *mut AslIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

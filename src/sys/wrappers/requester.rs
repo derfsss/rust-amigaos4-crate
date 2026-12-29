@@ -11,7 +11,7 @@ use crate::sys::interfaces::requester::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IRequester: *mut RequesterIFace;
+    pub static mut IRequester: *mut RequesterIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

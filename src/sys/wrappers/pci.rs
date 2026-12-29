@@ -10,7 +10,7 @@ use crate::sys::interfaces::pci::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPCI: *mut PCIIFace;
+    pub static mut IPCI: *mut PCIIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

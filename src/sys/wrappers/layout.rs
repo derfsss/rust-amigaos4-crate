@@ -12,7 +12,7 @@ use crate::sys::interfaces::layout::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ILayout: *mut LayoutIFace;
+    pub static mut ILayout: *mut LayoutIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

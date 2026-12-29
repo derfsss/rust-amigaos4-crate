@@ -26,7 +26,7 @@ names = set()
 for f in sorted(os.listdir(WRAPPERS)):
     if f.endswith(".rs"):
         text = open(os.path.join(WRAPPERS, f), encoding="utf-8").read()
-        names.update(re.findall(r"pub static (I[A-Za-z0-9_]+):", text))
+        names.update(re.findall(r"pub static (?:mut )?(I[A-Za-z0-9_]+):", text))
 names = sorted(names - EXCLUDE)
 if len(names) < 100:
     sys.exit("only %d globals found in %s: refusing to write" % (len(names), WRAPPERS))

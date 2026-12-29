@@ -12,7 +12,7 @@ use crate::sys::interfaces::usbresource::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IUSBResource: *mut USBResourceIFace;
+    pub static mut IUSBResource: *mut USBResourceIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

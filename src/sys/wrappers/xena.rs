@@ -10,7 +10,7 @@ use crate::sys::interfaces::xena::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IXena: *mut XenaIFace;
+    pub static mut IXena: *mut XenaIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -12,7 +12,7 @@ use crate::sys::interfaces::perfmon::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPerfMon: *mut PerformanceMonitorIFace;
+    pub static mut IPerfMon: *mut PerformanceMonitorIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

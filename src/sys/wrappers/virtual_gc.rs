@@ -11,7 +11,7 @@ use crate::sys::interfaces::virtual_gc::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IVirtual: *mut VirtualIFace;
+    pub static mut IVirtual: *mut VirtualIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

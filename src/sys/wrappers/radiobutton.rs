@@ -11,7 +11,7 @@ use crate::sys::interfaces::radiobutton::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IRadioButton: *mut RadioButtonIFace;
+    pub static mut IRadioButton: *mut RadioButtonIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

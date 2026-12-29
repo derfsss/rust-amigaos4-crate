@@ -10,7 +10,7 @@ use crate::sys::interfaces::expansion::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IExpansion: *mut ExpansionIFace;
+    pub static mut IExpansion: *mut ExpansionIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

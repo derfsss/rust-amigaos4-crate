@@ -9,7 +9,7 @@ use crate::sys::interfaces::icon::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IIcon: *mut IconIFace;
+    pub static mut IIcon: *mut IconIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

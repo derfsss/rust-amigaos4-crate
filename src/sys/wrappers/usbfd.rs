@@ -9,7 +9,7 @@ use crate::sys::interfaces::usbfd::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IUSBFD: *mut USBFDIFace;
+    pub static mut IUSBFD: *mut USBFDIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

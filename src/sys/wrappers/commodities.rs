@@ -9,7 +9,7 @@ use crate::sys::interfaces::commodities::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICommodities: *mut CommoditiesIFace;
+    pub static mut ICommodities: *mut CommoditiesIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

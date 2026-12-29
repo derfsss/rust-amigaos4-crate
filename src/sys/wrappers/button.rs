@@ -11,7 +11,7 @@ use crate::sys::interfaces::button::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IButton: *mut ButtonIFace;
+    pub static mut IButton: *mut ButtonIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

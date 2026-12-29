@@ -12,7 +12,7 @@ use crate::sys::interfaces::diskio::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IDiskIO: *mut DiskIOIFace;
+    pub static mut IDiskIO: *mut DiskIOIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

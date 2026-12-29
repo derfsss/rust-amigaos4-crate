@@ -11,7 +11,7 @@ use crate::sys::interfaces::checkbox::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICheckBox: *mut CheckBoxIFace;
+    pub static mut ICheckBox: *mut CheckBoxIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

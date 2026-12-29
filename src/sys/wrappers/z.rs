@@ -12,7 +12,7 @@ use crate::sys::interfaces::z::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IZ: *mut ZIFace;
+    pub static mut IZ: *mut ZIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

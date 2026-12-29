@@ -11,7 +11,7 @@ use crate::sys::interfaces::texteditor::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ITextEditor: *mut TextEditorIFace;
+    pub static mut ITextEditor: *mut TextEditorIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -11,7 +11,7 @@ use crate::sys::interfaces::glyph::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IGlyph: *mut GlyphIFace;
+    pub static mut IGlyph: *mut GlyphIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

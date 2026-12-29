@@ -11,7 +11,7 @@ use crate::sys::interfaces::i2c_resource::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static II2CResource: *mut I2CResourceIFace;
+    pub static mut II2CResource: *mut I2CResourceIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

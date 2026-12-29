@@ -11,7 +11,7 @@ use crate::sys::interfaces::fuelgauge::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IFuelGauge: *mut FuelGaugeIFace;
+    pub static mut IFuelGauge: *mut FuelGaugeIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -12,7 +12,7 @@ use crate::sys::interfaces::cia::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICIA: *mut CIAIFace;
+    pub static mut ICIA: *mut CIAIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

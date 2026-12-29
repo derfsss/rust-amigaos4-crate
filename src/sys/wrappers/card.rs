@@ -10,7 +10,7 @@ use crate::sys::interfaces::card::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ICard: *mut CardIFace;
+    pub static mut ICard: *mut CardIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

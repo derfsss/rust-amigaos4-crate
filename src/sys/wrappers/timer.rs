@@ -9,7 +9,7 @@ use crate::sys::interfaces::timer::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ITimer: *mut TimerIFace;
+    pub static mut ITimer: *mut TimerIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

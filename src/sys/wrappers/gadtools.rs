@@ -9,7 +9,7 @@ use crate::sys::interfaces::gadtools::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IGadTools: *mut GadToolsIFace;
+    pub static mut IGadTools: *mut GadToolsIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

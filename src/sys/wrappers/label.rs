@@ -11,7 +11,7 @@ use crate::sys::interfaces::label::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ILabel: *mut LabelIFace;
+    pub static mut ILabel: *mut LabelIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

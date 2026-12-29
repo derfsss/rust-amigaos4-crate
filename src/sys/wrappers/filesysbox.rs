@@ -12,7 +12,7 @@ use crate::sys::interfaces::filesysbox::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IFileSysBox: *mut FileSysBoxIFace;
+    pub static mut IFileSysBox: *mut FileSysBoxIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

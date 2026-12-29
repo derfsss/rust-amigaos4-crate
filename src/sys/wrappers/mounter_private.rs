@@ -11,7 +11,7 @@ use crate::sys::interfaces::mounter_private::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IMounterPrivate: *mut MounterPrivateIFace;
+    pub static mut IMounterPrivate: *mut MounterPrivateIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

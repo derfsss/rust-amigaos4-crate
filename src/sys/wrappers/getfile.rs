@@ -11,7 +11,7 @@ use crate::sys::interfaces::getfile::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IGetFile: *mut GetFileIFace;
+    pub static mut IGetFile: *mut GetFileIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -10,7 +10,7 @@ use crate::sys::interfaces::clicktab::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IClickTab: *mut ClickTabIFace;
+    pub static mut IClickTab: *mut ClickTabIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

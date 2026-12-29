@@ -12,7 +12,7 @@ use crate::sys::interfaces::pasdma::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IPASDMA: *mut PASDMAIFace;
+    pub static mut IPASDMA: *mut PASDMAIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

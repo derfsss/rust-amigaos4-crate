@@ -13,7 +13,7 @@ use crate::sys::interfaces::amigaguide::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IAmigaGuide: *mut AmigaGuideIFace;
+    pub static mut IAmigaGuide: *mut AmigaGuideIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

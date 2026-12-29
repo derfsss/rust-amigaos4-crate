@@ -11,7 +11,7 @@ use crate::sys::interfaces::language::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ILanguage: *mut LanguageIFace;
+    pub static mut ILanguage: *mut LanguageIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

@@ -11,7 +11,7 @@ use crate::sys::interfaces::listbrowser::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IListBrowser: *mut ListBrowserIFace;
+    pub static mut IListBrowser: *mut ListBrowserIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

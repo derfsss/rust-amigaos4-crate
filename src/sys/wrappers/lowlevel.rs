@@ -10,7 +10,7 @@ use crate::sys::interfaces::lowlevel::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static ILowLevel: *mut LowLevelIFace;
+    pub static mut ILowLevel: *mut LowLevelIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

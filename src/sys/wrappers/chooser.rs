@@ -10,7 +10,7 @@ use crate::sys::interfaces::chooser::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IChooser: *mut ChooserIFace;
+    pub static mut IChooser: *mut ChooserIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

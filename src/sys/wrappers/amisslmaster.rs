@@ -13,7 +13,7 @@ use crate::sys::interfaces::amisslmaster::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IAmiSSLMaster: *mut AmiSSLMasterIFace;
+    pub static mut IAmiSSLMaster: *mut AmiSSLMasterIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]

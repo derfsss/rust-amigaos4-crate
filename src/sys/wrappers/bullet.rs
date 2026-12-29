@@ -12,7 +12,7 @@ use crate::sys::interfaces::bullet::*;
 
 #[cfg(target_os = "amigaos")]
 extern "C" {
-    pub static IBullet: *mut BulletIFace;
+    pub static mut IBullet: *mut BulletIFace;
 }
 
 #[cfg(not(target_os = "amigaos"))]
