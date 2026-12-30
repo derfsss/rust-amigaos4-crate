@@ -53,6 +53,8 @@ pub const RC_ERROR: i32 = 10;
 pub const RC_FATAL: i32 = 20;
 
 // struct RexxMsg (rexx/storage.h; tests/layout/rexx.c).
+const MN_LENGTH: usize = 18;
+const REXXMSG_SIZE: usize = 128;
 const RM_ACTION: usize = 28;
 const RM_RESULT1: usize = 32;
 const RM_RESULT2: usize = 36;
@@ -95,14 +97,19 @@ impl Host {
         self.port.signal_mask()
     }
 
-    /// The next command, if one is queued. A message that is not ARexx's
-    /// is replied untouched and skipped.
+    /// The next command, if one is queued, from a script or from a program
+    /// that sends its own RexxMsg. A message too short to be a RexxMsg is
+    /// replied untouched and skipped.
     pub fn next(&self) -> Option<Command<'_>> {
         while let Some(message) = self.port.get_raw() {
             // SAFETY: a message taken off our port, ours until replied;
-            // IsRexxMsg only reads it.
+            // IsRexxMsg only reads it. IsRexxMsg is true only for the
+            // interpreter's messages: one a program made with CreateRexxMsg
+            // is known by its length (mn_Length, offset checked in
+            // tests/layout/rexx.c).
             unsafe {
-                if ((*self.i).IsRexxMsg)(self.i, message as *mut sys::APTR) != 0 {
+                let length = core::ptr::read((message as *const u8).add(MN_LENGTH) as *const u16) as usize;
+                if ((*self.i).IsRexxMsg)(self.i, message as *mut sys::APTR) != 0 || length >= REXXMSG_SIZE {
                     return Some(Command { host: self, message: message as *mut RexxMsg, answered: false });
                 }
                 sys::exec_reply_msg(message);

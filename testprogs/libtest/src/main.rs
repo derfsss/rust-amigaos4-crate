@@ -3998,6 +3998,58 @@ fn run_rexx(t: &mut Tally) {
     );
     t.check(rexx::latin1_to_string(b"caf\xe9") == "caf\u{e9}" && rexx::string_to_latin1("caf\u{e9}\u{2014}") == b"caf\xe9?", format_args!("rexx: ISO 8859-1 to and from a String"));
 
+    // A program's own message, sent without the interpreter.
+    // SAFETY: rexxsyslib opened here and closed below; the message is ours
+    // again once it is back on the reply port; the host's port is found by
+    // the task that owns it.
+    unsafe {
+        let base = sys::exec_open_library(b"rexxsyslib.library\0".as_ptr(), 0);
+        let i = sys::exec_get_interface(base, b"main\0".as_ptr(), 1, core::ptr::null()) as *mut sys::RexxSysIFace;
+        let back = amigaos4::port::AmigaMsgPort::new();
+        if let (false, Ok(back)) = (i.is_null(), back) {
+            let message = ((*i).CreateRexxMsg)(i, back.as_ptr(), core::ptr::null(), core::ptr::null());
+            let text = b"ECHO direct";
+            let raw = message as *mut u8;
+            let arg = ((*i).CreateArgstring)(i, text.as_ptr(), text.len() as u32);
+            core::ptr::write(raw.add(40) as *mut *mut u8, arg);
+            core::ptr::write(raw.add(28) as *mut u32, 0x0100_0000 | (1 << 17));
+            let is_rexx = ((*i).IsRexxMsg)(i, message as *mut sys::APTR);
+            let length = core::ptr::read(raw.add(18) as *const u16);
+            sys::exec_put_msg(sys::exec_find_port(b"LIBTEST.REXX\0".as_ptr()), message as *mut sys::Message);
+            let got = host.next().map(|command| {
+                let bytes = command.bytes().to_vec();
+                command.reply(rexx::RC_OK, Some(&bytes[5..]));
+                bytes
+            });
+            let replied = poll_for(5_000, || back.get_raw()).is_some();
+            let rc = core::ptr::read(raw.add(32) as *const i32);
+            let result = core::ptr::read(raw.add(36) as *const *mut u8);
+            let answer = if replied && rc == 0 && !result.is_null() {
+                core::slice::from_raw_parts(result, ((*i).LengthArgstring)(i, result).max(0) as usize).to_vec()
+            } else {
+                Vec::new()
+            };
+            say!("info: rexx: a program's message: IsRexxMsg {}, mn_Length {}", is_rexx, length);
+            t.check(
+                got.as_deref() == Some(&text[..]) && replied && rc == 0 && answer == b"direct",
+                format_args!("rexx: a command a program sends itself arrives and gets its result (rc {}, {})", rc, answer.escape_ascii()),
+            );
+            if replied {
+                if !result.is_null() && rc == 0 {
+                    ((*i).DeleteArgstring)(i, result);
+                }
+                ((*i).DeleteArgstring)(i, arg);
+                ((*i).DeleteRexxMsg)(i, message);
+            }
+        } else {
+            t.check(false, format_args!("rexx: rexxsyslib or a reply port for the direct message"));
+        }
+        if !i.is_null() {
+            sys::exec_drop_interface(i as *mut sys::Interface);
+        }
+        sys::exec_close_library(base);
+    }
+
     drop(host);
     let again = Host::open("LIBTEST.REXX").is_ok();
     t.check(again, format_args!("rexx: the port's name is free again after the host is dropped"));

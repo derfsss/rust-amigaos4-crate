@@ -4,6 +4,7 @@
 #define A(x) _Static_assert(x, #x)
 /* rexx.rs: the RexxMsg fields a host reads and sets */
 A(sizeof(struct RexxMsg) == 128);
+A(offsetof(struct Message, mn_Length) == 18 && sizeof(((struct Message *)0)->mn_Length) == 2);
 A(offsetof(struct RexxMsg, rm_Action) == 28);
 A(offsetof(struct RexxMsg, rm_Result1) == 32);
 A(offsetof(struct RexxMsg, rm_Result2) == 36);

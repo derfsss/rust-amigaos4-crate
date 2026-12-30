@@ -72,7 +72,7 @@ SAY 'version' result
 |---|---|
 | `Host::open(name)` | A public port. `name` is printable ASCII without spaces, upper case by convention. Closed on drop. |
 | `host.signal_mask()` | The signal the port raises when a command arrives, for your wait. |
-| `host.next()` | The next command, or `None`. Messages that are not ARexx's are replied and skipped. |
+| `host.next()` | The next command, or `None`, from a script or from a program that sends its own `RexxMsg`. A message too short to be one is replied and skipped. |
 | `command.bytes()`, `text_lossy()` | The command line as sent. |
 | `command.wants_result()` | Did the script ask for a result string (`OPTIONS RESULTS`)? |
 | `command.reply(rc, result)` | Answer: `rc` is the script's `RC`; with `rc` 0 and a script that wants one, `result` is its `RESULT`. |
