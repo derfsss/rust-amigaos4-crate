@@ -112,6 +112,30 @@ impl Drop for Library {
     }
 }
 
+/// Gives back what the crate opened for itself: the library interfaces of
+/// the safe modules (those the program's globals did not provide) and the
+/// ReAction classes. For the end of a program; whatever is used afterwards
+/// is opened again. Not covered: timer.device and console.device opened
+/// for `ITimer`/`IConsole`, and popupmenu.class.
+///
+/// # Safety
+/// Nothing made through the safe modules is still alive (windows, brokers,
+/// ARexx hosts, application registrations, locks, ...: all dropped), and no
+/// other task is inside a call of a safe module.
+pub unsafe fn close_own() {
+    // The classes first: CloseClass goes through intuition's interface.
+    #[cfg(feature = "reaction")]
+    // SAFETY: by this function's contract no object of a class is alive.
+    unsafe {
+        crate::reaction::close_classes()
+    };
+    #[cfg(any(feature = "utility", feature = "pci", feature = "expansion", feature = "dos", feature = "timer", feature = "locale", feature = "application", feature = "prefs_objects", feature = "graphics", feature = "intuition", feature = "gadtools", feature = "layers", feature = "workbench", feature = "icon", feature = "datatypes", feature = "elf", feature = "amigainput", feature = "asl", feature = "vulkan", feature = "reaction", feature = "rexxsys", feature = "commodities", feature = "textclip"))]
+    // SAFETY: by this function's contract no interface is in use.
+    unsafe {
+        crate::iface::close_all()
+    };
+}
+
 /// An interface of an open [`Library`].
 pub struct Interface<'l, I> {
     _t: crate::track::Tracked,

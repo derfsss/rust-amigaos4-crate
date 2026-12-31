@@ -20,7 +20,8 @@
 //!   [`set_items`](Window::set_items) (a list browser's rows).
 //!
 //! The classes are opened (OpenClass) the first time they are needed and
-//! kept for the rest of the program, like the crate's interfaces.
+//! kept, like the crate's interfaces; a program gives them back at its end
+//! with [`crate::library::close_own`].
 //!
 //! ```ignore
 //! let root = Layout::vertical()
@@ -213,18 +214,51 @@ const WMHI_NEWSIZE: u32 = 5 << 16;
 const WMHI_RAWKEY: u32 = 11 << 16;
 const WMHI_VANILLAKEY: u32 = 12 << 16;
 
-/// One BOOPSI class, opened once (OpenClass) and kept.
+/// One BOOPSI class, opened once (OpenClass) and kept until
+/// [`close_classes`].
 struct ClassSlot {
     name: &'static [u8],
     class: AtomicPtr<APTR>,
+    /// What OpenClass returned, for CloseClass.
+    lib: AtomicPtr<sys::ClassLibrary>,
+    /// The next opened class ([`CLASSES`]).
+    next: AtomicPtr<ClassSlot>,
+    listed: core::sync::atomic::AtomicBool,
+}
+
+/// Every class slot that has been opened (slots are statics and stay
+/// listed; a closed one is opened again by its next `get`).
+static CLASSES: AtomicPtr<ClassSlot> = AtomicPtr::new(core::ptr::null_mut());
+
+/// CloseClass for every class this module opened.
+///
+/// # Safety
+/// No object of these classes is alive (every [`Window`] is dropped) and
+/// no task is making one.
+pub(crate) unsafe fn close_classes() {
+    let Ok(i) = crate::intuition::iface() else { return };
+    let mut p = CLASSES.load(Ordering::Acquire);
+    while !p.is_null() {
+        // SAFETY: the list holds only `&'static ClassSlot`s.
+        let slot = unsafe { &*p };
+        slot.class.store(core::ptr::null_mut(), Ordering::Release);
+        let lib = slot.lib.swap(core::ptr::null_mut(), Ordering::AcqRel);
+        if !lib.is_null() {
+            // SAFETY: an open interface; what OpenClass returned for this
+            // slot, closed once; by the caller's contract no object of the
+            // class is alive.
+            unsafe { ((*i).CloseClass)(i, lib) };
+        }
+        p = slot.next.load(Ordering::Acquire);
+    }
 }
 
 impl ClassSlot {
     const fn new(name: &'static [u8]) -> Self {
-        Self { name, class: AtomicPtr::new(core::ptr::null_mut()) }
+        Self { name, class: AtomicPtr::new(core::ptr::null_mut()), lib: AtomicPtr::new(core::ptr::null_mut()), next: AtomicPtr::new(core::ptr::null_mut()), listed: core::sync::atomic::AtomicBool::new(false) }
     }
 
-    fn get(&self, i: *mut IntuitionIFace) -> Result<*mut APTR> {
+    fn get(&'static self, i: *mut IntuitionIFace) -> Result<*mut APTR> {
         let c = self.class.load(Ordering::Acquire);
         if !c.is_null() {
             return Ok(c);
@@ -236,12 +270,24 @@ impl ClassSlot {
         if lib.is_null() || class.is_null() {
             return Err(AmigaError::Unsupported("a ReAction class could not be opened"));
         }
-        if self.class.compare_exchange(core::ptr::null_mut(), class, Ordering::AcqRel, Ordering::Acquire).is_err() {
-            // Another task opened it first: give this open back.
+        if self.lib.compare_exchange(core::ptr::null_mut(), lib, Ordering::AcqRel, Ordering::Acquire).is_err() {
+            // Another task opened it first: give this open back (the class
+            // pointer is the same one).
             // SAFETY: the class library opened just above, unused.
             unsafe { ((*i).CloseClass)(i, lib) };
+        } else if !self.listed.swap(true, Ordering::AcqRel) {
+            let me = self as *const ClassSlot as *mut ClassSlot;
+            let mut head = CLASSES.load(Ordering::Acquire);
+            loop {
+                self.next.store(head, Ordering::Release);
+                match CLASSES.compare_exchange_weak(head, me, Ordering::AcqRel, Ordering::Acquire) {
+                    Ok(_) => break,
+                    Err(now) => head = now,
+                }
+            }
         }
-        Ok(self.class.load(Ordering::Acquire))
+        self.class.store(class, Ordering::Release);
+        Ok(class)
     }
 }
 

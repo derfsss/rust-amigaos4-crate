@@ -5,20 +5,23 @@
 //! glue sets. A safe function cannot rely on that: a program may leave a
 //! global unset. So each safe module asks [`get`] for its interface: the
 //! program's global when it is set, otherwise one the crate opens itself
-//! the first time it is needed and keeps for the rest of the program (one
-//! open count on a ROM library; never closed, so it can never be dropped
-//! while a call is using it).
+//! the first time it is needed and keeps (one open count), so it can never
+//! be dropped while a call is using it. A program gives these back at its
+//! end with [`crate::library::close_own`]; a driver keeps them.
 //!
 //! The program must still define the global (clib4 does; a no_std
 //! program's glue declares it, NULL is fine): the crate reads it.
 
-use core::sync::atomic::{AtomicPtr, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
 
 use crate::sys;
 
 /// One interface: the program's global, or the crate's own.
 pub(crate) struct Slot {
     own: AtomicPtr<sys::Interface>,
+    /// The next slot that opened an interface of its own ([`SLOTS`]).
+    next: AtomicPtr<Slot>,
+    listed: AtomicBool,
     library: &'static [u8],
     name: &'static [u8],
     version: u32,
@@ -27,14 +30,14 @@ pub(crate) struct Slot {
 
 impl Slot {
     pub(crate) const fn new(library: &'static [u8], name: &'static [u8], version: u32, iface_version: u32) -> Self {
-        Self { own: AtomicPtr::new(core::ptr::null_mut()), library, name, version, iface_version }
+        Self { own: AtomicPtr::new(core::ptr::null_mut()), next: AtomicPtr::new(core::ptr::null_mut()), listed: AtomicBool::new(false), library, name, version, iface_version }
     }
 
     /// The interface, or None if the library cannot be opened. The
     /// program's global is used only if it is at least the interface
     /// version asked for (a version-1 application interface fails with
     /// the current headers).
-    pub(crate) fn get(&self, global: *mut sys::Interface) -> Option<*mut sys::Interface> {
+    pub(crate) fn get(&'static self, global: *mut sys::Interface) -> Option<*mut sys::Interface> {
         // SAFETY: a set global is an interface the program obtained; its
         // InterfaceData (offset 0) holds its version.
         if !global.is_null() && unsafe { (*(global as *const sys::InterfaceData)).version } >= self.iface_version {
@@ -60,7 +63,10 @@ impl Slot {
             i
         };
         match self.own.compare_exchange(core::ptr::null_mut(), iface, Ordering::AcqRel, Ordering::Acquire) {
-            Ok(_) => Some(iface),
+            Ok(_) => {
+                self.list();
+                Some(iface)
+            }
             Err(other) => {
                 // Another task got there first: keep its interface, give
                 // this one back.
@@ -74,6 +80,54 @@ impl Slot {
                 Some(other)
             }
         }
+    }
+}
+
+impl Slot {
+    /// Puts the slot on [`SLOTS`], once, so that [`close_all`] finds it.
+    fn list(&'static self) {
+        if self.listed.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let me = self as *const Slot as *mut Slot;
+        let mut head = SLOTS.load(Ordering::Acquire);
+        loop {
+            self.next.store(head, Ordering::Release);
+            match SLOTS.compare_exchange_weak(head, me, Ordering::AcqRel, Ordering::Acquire) {
+                Ok(_) => return,
+                Err(now) => head = now,
+            }
+        }
+    }
+}
+
+/// Every slot that has opened an interface of its own (slots are statics
+/// and stay listed; a closed one is opened again by its next `get`).
+static SLOTS: AtomicPtr<Slot> = AtomicPtr::new(core::ptr::null_mut());
+
+/// DropInterface and CloseLibrary for every interface the crate opened
+/// itself.
+///
+/// # Safety
+/// No task is inside a call through one of these interfaces, and nothing
+/// made through them is still alive.
+pub(crate) unsafe fn close_all() {
+    let mut p = SLOTS.load(Ordering::Acquire);
+    while !p.is_null() {
+        // SAFETY: the list holds only `&'static Slot`s.
+        let slot = unsafe { &*p };
+        let iface = slot.own.swap(core::ptr::null_mut(), Ordering::AcqRel);
+        if !iface.is_null() {
+            // SAFETY: an interface this slot got from GetInterface on a
+            // library it opened; by the caller's contract no one uses it.
+            // struct Interface starts with its InterfaceData.
+            unsafe {
+                let base = (*(iface as *mut sys::InterfaceData)).lib_base;
+                sys::exec_drop_interface(iface);
+                sys::exec_close_library(base);
+            }
+        }
+        p = slot.next.load(Ordering::Acquire);
     }
 }
 
@@ -99,7 +153,8 @@ pub(crate) use iface;
 /// An interface a device gives from its base (timer.device's ITimer,
 /// console.device's IConsole): the program's global when set, otherwise
 /// the device opened once by the crate (a request of its own, never
-/// closed) and its interface kept for the rest of the program.
+/// closed, also not by `library::close_own`) and its interface kept for
+/// the rest of the program.
 #[cfg_attr(not(any(feature = "timer", feature = "console")), allow(dead_code))]
 pub(crate) struct DeviceSlot {
     own: AtomicPtr<sys::Interface>,
