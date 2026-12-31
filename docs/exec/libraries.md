@@ -79,9 +79,16 @@ interface:
 1. If the program's global (for example `IPCI`) is set, and is at least
    the interface version the module needs, that one is used.
 2. Otherwise the crate opens the library and gets the interface itself,
-   the first time it is needed, and keeps it for the rest of the program.
-   It is never closed, so it can never be dropped while a call is using
-   it. (On a ROM library that costs one open count.)
+   the first time it is needed, and keeps it, so it can never be dropped
+   while a call is using it. That costs one open count per library, which
+   stays behind when the program ends unless the program gives it back.
+
+A program calls `unsafe { amigaos4::library::close_own() }` as its last
+step, after everything made through the safe modules is dropped (windows,
+brokers, ARexx hosts, locks) and with no other task of its own inside
+them. It closes these interfaces and the ReAction classes; not
+timer.device and console.device opened for `ITimer`/`IConsole`, and not
+popupmenu.class. A driver or library does not call it.
 
 Device-based interfaces such as timer.device's `ITimer` work the same
 way: the program's global if set, else the device opened once by the
