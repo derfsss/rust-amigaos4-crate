@@ -41,6 +41,10 @@ const CMD_READ: u16 = 2;
 const CMD_WRITE: u16 = 3;
 const CMD_UPDATE: u16 = 4;
 const CMD_CLEAR: u16 = 5;
+/// devices/newstyle.h: what the device is and which commands it knows.
+const NSCMD_DEVICEQUERY: u16 = amigaos4::device::cmd::NSCMD_DEVICEQUERY;
+/// The command list NSCMD_DEVICEQUERY hands out (0 ends it).
+static COMMANDS: [u16; 7] = [CMD_RESET, CMD_READ, CMD_WRITE, CMD_UPDATE, CMD_CLEAR, NSCMD_DEVICEQUERY, 0];
 
 /// exec/errors.h: IOERR_NOCMD — command not supported.
 const IOERR_NOCMD: i8 = -3;
@@ -140,6 +144,15 @@ pub extern "C" fn rust_dev_begin_io(ior: *mut IORequest) {
             }
             CMD_CLEAR | CMD_RESET => {
                 core::ptr::write_bytes(buf, 0, BUF_SIZE);
+            }
+            NSCMD_DEVICEQUERY => {
+                // New-style devices answer this, so a caller can ask what
+                // the device is before it sends anything else.
+                if let Some(io) = amigaos4::device::IoReq::from_raw(ior) {
+                    let (e, a) = amigaos4::device::answer_device_query(io, amigaos4::device::NSDEVTYPE_UNKNOWN, 0, &COMMANDS);
+                    error = e;
+                    actual = a as usize;
+                }
             }
             CMD_UPDATE => {
                 // RAM is always coherent — nothing to do.
