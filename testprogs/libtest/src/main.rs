@@ -4139,6 +4139,59 @@ fn run_cxgui(t: &mut Tally) {
     t.check(stray.is_none(), format_args!("cxgui: an inactive broker's hot key does not arrive ({:?})", stray));
 }
 
+/// How often a library or class is open, not counting this look.
+fn open_count(name: &core::ffi::CStr) -> Option<u16> {
+    // SAFETY: a NUL-terminated name; lib_OpenCnt is the UWORD at offset 32
+    // of struct Library (exec/libraries.h); closed again at once.
+    unsafe {
+        let base = sys::exec_open_library(name.as_ptr() as *const u8, 0);
+        if base.is_null() {
+            return None;
+        }
+        let n = core::ptr::read((base as *const u8).add(32) as *const u16);
+        sys::exec_close_library(base);
+        Some(n.wrapping_sub(1))
+    }
+}
+
+/// library::close_own: the crate's own opens are given back, and a module
+/// used afterwards opens its library again. Last in `all`: nothing made
+/// through the safe modules is alive here.
+fn run_close(t: &mut Tally) {
+    use amigaos4::clipboard;
+    use amigaos4::intuition::PubScreen;
+    use amigaos4::reaction::{Gadget, Layout, Window, WindowSpec};
+    const NAMES: [&core::ffi::CStr; 4] = [c"textclip.library", c"window.class", c"gadgets/layout.gadget", c"gadgets/button.gadget"];
+    let counts = || NAMES.map(open_count);
+    let use_them = || -> bool {
+        let clip = clipboard::read_text().is_ok();
+        let window = match PubScreen::default_screen() {
+            Ok(scr) => {
+                let root = Layout::vertical().child(Gadget::button(1, "close"));
+                Window::open(&scr, &WindowSpec { title: "libtest close", position: Some((80, 80)), activate: false, ..Default::default() }, root).is_ok()
+            }
+            Err(_) => false,
+        };
+        clip && window
+    };
+    let used = use_them();
+    let open = counts();
+    // SAFETY: the window above is dropped, no other task of this program
+    // runs, and nothing else made through the safe modules is alive.
+    unsafe { amigaos4::library::close_own() };
+    let closed = counts();
+    say!("info: close: counts with the crate's opens {:?}, after close_own {:?}", open, closed);
+    let one_less = open.iter().zip(closed.iter()).all(|(a, b)| matches!((a, b), (Some(a), Some(b)) if *b + 1 == *a));
+    t.check(used && one_less, format_args!("close: close_own takes one open off textclip.library, window.class, layout.gadget and button.gadget"));
+    let again = use_them();
+    let reopened = counts();
+    t.check(again && reopened == open, format_args!("close: used again, the clipboard and a ReAction window work and the counts are back ({:?})", reopened));
+    // SAFETY: as above.
+    unsafe { amigaos4::library::close_own() };
+    let end = counts();
+    t.check(end == closed, format_args!("close: a second close_own gives them back again ({:?})", end));
+}
+
 fn run_clip(t: &mut Tally) {
     use amigaos4::clipboard;
     // SAFETY: reading the glue's global (left NULL on purpose).
@@ -4317,6 +4370,9 @@ pub extern "C" fn rust_main(args: *const u8, arglen: i32) -> i32 {
     if what == "pci" || what == "all" {
         run_expansion(&mut t);
         run_pci(&mut t);
+    }
+    if what == "close" || what == "all" {
+        run_close(&mut t);
     }
     say!("info: free memory over the whole run: {:+} bytes", avail() as i64 - m0 as i64);
     say!("libtest: {}/{} passed", t.pass, t.total);
