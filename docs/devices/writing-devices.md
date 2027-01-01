@@ -44,7 +44,7 @@ all of `arch`, `pci::MmioRegion`'s methods, and
 
 | Starting point | What it is |
 |---|---|
-| `examples/ram-device` | A complete exec device: one unit backed by a 64 KiB RAM buffer, `CMD_READ`/`CMD_WRITE`/`CMD_CLEAR`/`CMD_RESET`, quick I/O. Its C glue (`device_glue.c`) provides the `Resident` structure and the device manager interface (Open, Close, Expunge, BeginIO, AbortIO) and calls the Rust functions `rust_dev_init`, `rust_dev_open`, `rust_dev_close`, `rust_dev_begin_io` and `rust_dev_abort_io`. Copy this to make a device. |
+| `examples/ram-device` | A complete exec device: one unit backed by a 64 KiB RAM buffer, `CMD_READ`/`CMD_WRITE`/`CMD_CLEAR`/`CMD_RESET`, `NSCMD_DEVICEQUERY`, quick I/O, a 68k jump table (`dev68k.h`). Its C glue (`device_glue.c`) provides the `Resident` structure and the device manager interface (Open, Close, Expunge, BeginIO, AbortIO) and calls the Rust functions `rust_dev_init`, `rust_dev_open`, `rust_dev_close`, `rust_dev_begin_io` and `rust_dev_abort_io`. Copy this to make a device. |
 | `templates/driver` | A minimal no-C-runtime handler or driver with its own `_start` (in `driver_glue.c`), which sets `IExec` and calls `rust_handler_main`. |
 
 `examples/ram-device` reads the request fields by hand, at fixed offsets,
@@ -77,6 +77,34 @@ and `-lgcc`, so clib4 never enters the binary.
 
 2. **No Forbid/Permit.** Use the crate's mutexes (`sync::Mutex`,
    `device::RequestQueue`) and atomics.
+
+### What the glue has to get right
+
+These are in `examples/ram-device/src/device_glue.c` and `dev68k.h`. Keep
+them when you copy the example.
+
+- **A 68k jump table.** The device's `CLT_Vector68K` tag points to a table
+  of `struct EmuTrap` entries (`exec/emulation.h`), one for Open, Close,
+  Expunge, the reserved slot, BeginIO and AbortIO. Each takes the 68k
+  register array, finds the interface from the device base in A6 and
+  calls the native function. `dev68k.h` defines the table
+  (`devVectors68K`); include it after the glue's `devOpen`, `devClose`,
+  `devBeginIO` and `devAbortIO`. Programs that use `OpenDevice`, `DoIO`,
+  `SendIO` and `AbortIO` do not need it, but code that jumps through the
+  device base does: amiga.lib's `BeginIO()`, 68k filesystems and network
+  stacks. Without a table such a call crashes, and so does a table of
+  plain native functions.
+- **Open returns `io_Error`.** The manager's Open is `int32 devOpen(...)`
+  and returns the error code it put into `io_Error` (0 for success), not
+  the device base. Some callers, DiskCache for one, read the return value.
+- **Open checks the request's size.** A caller that sets `mn_Length` to
+  less than the request your driver writes to gets `IOERR_BADLENGTH`;
+  otherwise the driver writes past the end of the caller's memory. A
+  length of 0 is let through: many old programs never set it.
+- **Open sets `io_Unit`.** Callers and test programs check it for NULL.
+  A driver with no unit structure can store the device base there.
+- **Answer `NSCMD_DEVICEQUERY`** (see `answer_device_query` below). Without
+  it a caller cannot tell which commands the device has.
 
 ---
 
@@ -756,6 +784,9 @@ shared line).
 
 - [ ] `default-features = false`, a static library, `panic = "abort"`.
 - [ ] `SharedExecAllocator` as the global allocator.
+- [ ] Glue: the 68k jump table (`dev68k.h`); Open returns `io_Error`,
+      refuses a request that is too small and sets `io_Unit`.
+- [ ] `NSCMD_DEVICEQUERY` answered.
 - [ ] `BeginIO`: finish quick requests with `IoReq::finish`; queue the rest
       with `RequestQueue::push` and `Worker::wake`.
 - [ ] `AbortIO`: `RequestQueue::abort`; reply `Removed` requests with

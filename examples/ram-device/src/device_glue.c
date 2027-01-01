@@ -97,24 +97,39 @@ static struct MyDevice *devInit(struct MyDevice *devBase,
     return devBase;
 }
 
-/* Per exec/interfaces.h, devOpen's status goes into ior->io_Error. */
-static void devOpen(struct Interface *self,
-                    struct IORequest *ior, uint32 unit, uint32 flags)
+/* devOpen's status goes into ior->io_Error, and is also returned: exec
+ * ignores the result, but diskcache.library and 68k callers that enter
+ * through the jump table take anything but 0 as a failure. */
+static int32 devOpen(struct Interface *self,
+                     struct IORequest *ior, uint32 unit, uint32 flags)
 {
     struct MyDevice *devBase = (struct MyDevice *)self->Data.LibBase;
 
-    int8 err = rust_dev_open(ior, unit, flags);
+    /* Every command reads and writes the IOStdReq fields, so a shorter
+     * request is refused. 0 is let through: hand-built requests often
+     * leave mn_Length unset. */
+    int8 err;
+    uint16 len = ior->io_Message.mn_Length;
+    if (len != 0 && len < sizeof(struct IOStdReq))
+        err = IOERR_BADLENGTH;
+    else
+        err = rust_dev_open(ior, unit, flags);
     ior->io_Error = err;
 
     if (err == 0) {
         devBase->devNode.dd_Library.lib_OpenCnt++;
         devBase->devNode.dd_Library.lib_Flags &= ~LIBF_DELEXP;
         ior->io_Device = (struct Device *)devBase;
+        /* One unit, and no struct of its own for it: callers still
+         * expect io_Unit to be set after a good Open. */
+        if (ior->io_Unit == NULL)
+            ior->io_Unit = (struct Unit *)devBase;
         ior->io_Message.mn_Node.ln_Type = NT_REPLYMSG;
     } else {
         ior->io_Device = NULL;
         ior->io_Unit   = NULL;
     }
+    return err;
 }
 
 static APTR devExpunge(struct Interface *self);
@@ -204,10 +219,16 @@ static uint32 devInterfaces[] = {
     0
 };
 
+/* The 68k jump table (devVectors68K): EmuTrap entries, never the native
+ * functions. Without it a 68k program that jumps through the device base
+ * (amiga.lib's BeginIO(), old filesystems and network stacks) crashes. */
+#include "dev68k.h"
+
 static struct TagItem devCreateTags[] = {
     { CLT_DataSize,   (uint32)sizeof(struct MyDevice) },
     { CLT_Interfaces, (uint32)devInterfaces },
     { CLT_InitFunc,   (uint32)devInit },
+    { CLT_Vector68K,  (uint32)devVectors68K },
     { TAG_DONE,       0 }
 };
 
